@@ -1,0 +1,383 @@
+<?xml version="1.0"?>
+<DTS:Executable xmlns:DTS="www.microsoft.com/SqlServer/Dts"
+  DTS:refId="Package"
+  DTS:CreationDate="1/31/2026 12:00:00 PM"
+  DTS:CreatorComputerName="RISK-SERVER"
+  DTS:CreatorName="RISK-DOMAIN\RiskAdmin"
+  DTS:DTSID="{A1B2C3D4-E5F6-7890-ABCD-123456789010}"
+  DTS:ExecutableType="Microsoft.Package"
+  DTS:LastModifiedProductVersion="16.0.5035.3"
+  DTS:LocaleID="1033"
+  DTS:ObjectName="10_Master_Risk_Orchestrator"
+  DTS:PackageType="5"
+  DTS:VersionBuild="1"
+  DTS:VersionGUID="{F1A2B3C4-D5E6-F7G8-H9I0-J1K2L3M4N5O0}">
+  <DTS:Property
+    DTS:Name="PackageFormatVersion">8</DTS:Property>
+  <DTS:Variables>
+    <DTS:Variable
+      DTS:CreationName=""
+      DTS:DTSID="{VAR-ORCHESTRATOR-001}"
+      DTS:IncludeInDebugDump="6789"
+      DTS:Namespace="User"
+      DTS:ObjectName="ProcessingDate">
+      <DTS:VariableValue
+        DTS:DataType="7">1/31/2026 12:00:00 AM</DTS:VariableValue>
+    </DTS:Variable>
+    <DTS:Variable
+      DTS:CreationName=""
+      DTS:DTSID="{VAR-ORCHESTRATOR-002}"
+      DTS:IncludeInDebugDump="6789"
+      DTS:Namespace="User"
+      DTS:ObjectName="RiskCalculationMode">
+      <DTS:VariableValue
+        DTS:DataType="8">FULL</DTS:VariableValue>
+    </DTS:Variable>
+    <DTS:Variable
+      DTS:CreationName=""
+      DTS:DTSID="{VAR-ORCHESTRATOR-003}"
+      DTS:IncludeInDebugDump="6789"
+      DTS:Namespace="User"
+      DTS:ObjectName="ProcessingStatus">
+      <DTS:VariableValue
+        DTS:DataType="8">STARTED</DTS:VariableValue>
+    </DTS:Variable>
+    <DTS:Variable
+      DTS:CreationName=""
+      DTS:DTSID="{VAR-ORCHESTRATOR-004}"
+      DTS:IncludeInDebugDump="6789"
+      DTS:Namespace="User"
+      DTS:ObjectName="ErrorCount">
+      <DTS:VariableValue
+        DTS:DataType="3">0</DTS:VariableValue>
+    </DTS:Variable>
+  </DTS:Variables>
+  <DTS:Executables>
+    <!-- Initialize Processing -->
+    <DTS:Executable
+      DTS:refId="Package\Initialize Processing"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:Description="Initialize risk processing session"
+      DTS:DTSID="{INIT-PROCESSING-001}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Initialize Processing"
+      DTS:TaskContact="Execute SQL Task; Microsoft Corporation; SQL Server 2019; © 2019 Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1"
+      DTS:ThreadHint="0">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{CM-RISKDB-001}"
+          SQLTask:SqlStatementSource="EXEC sp_InitializeRiskProcessing @ProcessingDate = ?, @RiskCalculationMode = ?"
+          SQLTask:ParameterMapping="0,&quot;Input&quot;,7,0,&quot;User::ProcessingDate&quot;;1,&quot;Input&quot;,129,50,&quot;User::RiskCalculationMode&quot;;"
+          xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask" />
+      </DTS:ObjectData>
+    </DTS:Executable>
+
+    <!-- Data Extraction Phase -->
+    <DTS:Executable
+      DTS:refId="Package\Data Extraction Sequence"
+      DTS:CreationName="STOCK:SEQUENCE"
+      DTS:Description="Sequential execution of data extraction packages"
+      DTS:DTSID="{SEQ-EXTRACTION-001}"
+      DTS:ExecutableType="STOCK:SEQUENCE"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Data Extraction Sequence">
+      <DTS:Executables>
+        <!-- Extract Market Data -->
+        <DTS:Executable
+          DTS:refId="Package\Data Extraction Sequence\Execute Market Data Package"
+          DTS:CreationName="Microsoft.PackageTask"
+          DTS:Description="Execute 01_Extract_Market_Data.dtsx"
+          DTS:DTSID="{PKG-MARKET-DATA-001}"
+          DTS:ExecutableType="Microsoft.PackageTask"
+          DTS:LocaleID="-1"
+          DTS:ObjectName="Execute Market Data Package">
+          <DTS:ObjectData>
+            <PackageTask:PackageTaskData
+              PackageTask:PackageName="01_Extract_Market_Data.dtsx"
+              xmlns:PackageTask="www.microsoft.com/sqlserver/dts/tasks/packagetask" />
+          </DTS:ObjectData>
+        </DTS:Executable>
+
+        <!-- Extract Trading Positions -->
+        <DTS:Executable
+          DTS:refId="Package\Data Extraction Sequence\Execute Trading Positions Package"
+          DTS:CreationName="Microsoft.PackageTask"
+          DTS:Description="Execute 02_Extract_Trading_Positions.dtsx"
+          DTS:DTSID="{PKG-TRADING-POS-001}"
+          DTS:ExecutableType="Microsoft.PackageTask"
+          DTS:LocaleID="-1"
+          DTS:ObjectName="Execute Trading Positions Package">
+          <DTS:ObjectData>
+            <PackageTask:PackageTaskData
+              PackageTask:PackageName="02_Extract_Trading_Positions.dtsx"
+              xmlns:PackageTask="www.microsoft.com/sqlserver/dts/tasks/packagetask" />
+          </DTS:ObjectData>
+        </DTS:Executable>
+
+        <!-- Extract Reference Data -->
+        <DTS:Executable
+          DTS:refId="Package\Data Extraction Sequence\Execute Reference Data Package"
+          DTS:CreationName="Microsoft.PackageTask"
+          DTS:Description="Execute 03_Extract_Reference_Data.dtsx"
+          DTS:DTSID="{PKG-REF-DATA-001}"
+          DTS:ExecutableType="Microsoft.PackageTask"
+          DTS:LocaleID="-1"
+          DTS:ObjectName="Execute Reference Data Package">
+          <DTS:ObjectData>
+            <PackageTask:PackageTaskData
+              PackageTask:PackageName="03_Extract_Reference_Data.dtsx"
+              xmlns:PackageTask="www.microsoft.com/sqlserver/dts/tasks/packagetask" />
+          </DTS:ObjectData>
+        </DTS:Executable>
+      </DTS:Executables>
+    </DTS:Executable>
+
+    <!-- Risk Calculation Phase -->
+    <DTS:Executable
+      DTS:refId="Package\Risk Calculation Parallel"
+      DTS:CreationName="STOCK:SEQUENCE"
+      DTS:Description="Parallel execution of risk calculation packages"
+      DTS:DTSID="{PAR-RISK-CALC-001}"
+      DTS:ExecutableType="STOCK:SEQUENCE"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Risk Calculation Parallel"
+      DTS:MaxConcurrent="3">
+      <DTS:Executables>
+        <!-- Calculate Market Risk -->
+        <DTS:Executable
+          DTS:refId="Package\Risk Calculation Parallel\Execute Market Risk Package"
+          DTS:CreationName="Microsoft.PackageTask"
+          DTS:Description="Execute 04_Calculate_Market_Risk.dtsx"
+          DTS:DTSID="{PKG-MARKET-RISK-001}"
+          DTS:ExecutableType="Microsoft.PackageTask"
+          DTS:LocaleID="-1"
+          DTS:ObjectName="Execute Market Risk Package">
+          <DTS:ObjectData>
+            <PackageTask:PackageTaskData
+              PackageTask:PackageName="04_Calculate_Market_Risk.dtsx"
+              xmlns:PackageTask="www.microsoft.com/sqlserver/dts/tasks/packagetask" />
+          </DTS:ObjectData>
+        </DTS:Executable>
+
+        <!-- Calculate Credit Risk -->
+        <DTS:Executable
+          DTS:refId="Package\Risk Calculation Parallel\Execute Credit Risk Package"
+          DTS:CreationName="Microsoft.PackageTask"
+          DTS:Description="Execute 05_Calculate_Credit_Risk.dtsx"
+          DTS:DTSID="{PKG-CREDIT-RISK-001}"
+          DTS:ExecutableType="Microsoft.PackageTask"
+          DTS:LocaleID="-1"
+          DTS:ObjectName="Execute Credit Risk Package">
+          <DTS:ObjectData>
+            <PackageTask:PackageTaskData
+              PackageTask:PackageName="05_Calculate_Credit_Risk.dtsx"
+              xmlns:PackageTask="www.microsoft.com/sqlserver/dts/tasks/packagetask" />
+          </DTS:ObjectData>
+        </DTS:Executable>
+
+        <!-- Calculate Liquidity Risk -->
+        <DTS:Executable
+          DTS:refId="Package\Risk Calculation Parallel\Execute Liquidity Risk Package"
+          DTS:CreationName="Microsoft.PackageTask"
+          DTS:Description="Execute 06_Calculate_Liquidity_Risk.dtsx"
+          DTS:DTSID="{PKG-LIQUIDITY-RISK-001}"
+          DTS:ExecutableType="Microsoft.PackageTask"
+          DTS:LocaleID="-1"
+          DTS:ObjectName="Execute Liquidity Risk Package">
+          <DTS:ObjectData>
+            <PackageTask:PackageTaskData
+              PackageTask:PackageName="06_Calculate_Liquidity_Risk.dtsx"
+              xmlns:PackageTask="www.microsoft.com/sqlserver/dts/tasks/packagetask" />
+          </DTS:ObjectData>
+        </DTS:Executable>
+      </DTS:Executables>
+    </DTS:Executable>
+
+    <!-- Stress Testing -->
+    <DTS:Executable
+      DTS:refId="Package\Execute Stress Testing Package"
+      DTS:CreationName="Microsoft.PackageTask"
+      DTS:Description="Execute 08_Stress_Testing.dtsx"
+      DTS:DTSID="{PKG-STRESS-TEST-001}"
+      DTS:ExecutableType="Microsoft.PackageTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Execute Stress Testing Package">
+      <DTS:ObjectData>
+        <PackageTask:PackageTaskData
+          PackageTask:PackageName="08_Stress_Testing.dtsx"
+          xmlns:PackageTask="www.microsoft.com/sqlserver/dts/tasks/packagetask" />
+      </DTS:ObjectData>
+    </DTS:Executable>
+
+    <!-- Regulatory Reporting -->
+    <DTS:Executable
+      DTS:refId="Package\Execute Regulatory Reporting Package"
+      DTS:CreationName="Microsoft.PackageTask"
+      DTS:Description="Execute 07_Regulatory_Reporting.dtsx"
+      DTS:DTSID="{PKG-REG-REPORT-001}"
+      DTS:ExecutableType="Microsoft.PackageTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Execute Regulatory Reporting Package">
+      <DTS:ObjectData>
+        <PackageTask:PackageTaskData
+          PackageTask:PackageName="07_Regulatory_Reporting.dtsx"
+          xmlns:PackageTask="www.microsoft.com/sqlserver/dts/tasks/packagetask" />
+      </DTS:ObjectData>
+    </DTS:Executable>
+
+    <!-- Risk Monitoring and Alerts -->
+    <DTS:Executable
+      DTS:refId="Package\Execute Risk Monitoring Package"
+      DTS:CreationName="Microsoft.PackageTask"
+      DTS:Description="Execute 09_Risk_Monitoring_Alerts.dtsx"
+      DTS:DTSID="{PKG-RISK-MONITOR-001}"
+      DTS:ExecutableType="Microsoft.PackageTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Execute Risk Monitoring Package">
+      <DTS:ObjectData>
+        <PackageTask:PackageTaskData
+          PackageTask:PackageName="09_Risk_Monitoring_Alerts.dtsx"
+          xmlns:PackageTask="www.microsoft.com/sqlserver/dts/tasks/packagetask" />
+      </DTS:ObjectData>
+    </DTS:Executable>
+
+    <!-- Finalize Processing -->
+    <DTS:Executable
+      DTS:refId="Package\Finalize Processing"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:Description="Finalize risk processing session and update status"
+      DTS:DTSID="{FINAL-PROCESSING-001}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Finalize Processing">
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{CM-RISKDB-001}"
+          SQLTask:SqlStatementSource="EXEC sp_FinalizeRiskProcessing @ProcessingDate = ?, @ProcessingStatus = ?, @ErrorCount = ?"
+          SQLTask:ParameterMapping="0,&quot;Input&quot;,7,0,&quot;User::ProcessingDate&quot;;1,&quot;Input&quot;,129,50,&quot;User::ProcessingStatus&quot;;2,&quot;Input&quot;,3,0,&quot;User::ErrorCount&quot;;"
+          xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask" />
+      </DTS:ObjectData>
+    </DTS:Executable>
+  </DTS:Executables>
+
+  <!-- Precedence Constraints -->
+  <DTS:PrecedenceConstraints>
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Initialize to Data Extraction]"
+      DTS:CreationName=""
+      DTS:DTSID="{PC-INIT-EXTRACT-001}"
+      DTS:From="Package\Initialize Processing"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Initialize to Data Extraction"
+      DTS:To="Package\Data Extraction Sequence" />
+    
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Data Extraction to Risk Calculation]"
+      DTS:CreationName=""
+      DTS:DTSID="{PC-EXTRACT-RISK-001}"
+      DTS:From="Package\Data Extraction Sequence"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Data Extraction to Risk Calculation"
+      DTS:To="Package\Risk Calculation Parallel" />
+    
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Risk Calculation to Stress Testing]"
+      DTS:CreationName=""
+      DTS:DTSID="{PC-RISK-STRESS-001}"
+      DTS:From="Package\Risk Calculation Parallel"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Risk Calculation to Stress Testing"
+      DTS:To="Package\Execute Stress Testing Package" />
+    
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Stress Testing to Regulatory Reporting]"
+      DTS:CreationName=""
+      DTS:DTSID="{PC-STRESS-REG-001}"
+      DTS:From="Package\Execute Stress Testing Package"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Stress Testing to Regulatory Reporting"
+      DTS:To="Package\Execute Regulatory Reporting Package" />
+    
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Regulatory Reporting to Risk Monitoring]"
+      DTS:CreationName=""
+      DTS:DTSID="{PC-REG-MONITOR-001}"
+      DTS:From="Package\Execute Regulatory Reporting Package"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Regulatory Reporting to Risk Monitoring"
+      DTS:To="Package\Execute Risk Monitoring Package" />
+    
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Risk Monitoring to Finalize]"
+      DTS:CreationName=""
+      DTS:DTSID="{PC-MONITOR-FINAL-001}"
+      DTS:From="Package\Execute Risk Monitoring Package"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Risk Monitoring to Finalize"
+      DTS:To="Package\Finalize Processing" />
+  </DTS:PrecedenceConstraints>
+
+  <!-- Connection Managers -->
+  <DTS:ConnectionManagers>
+    <DTS:ConnectionManager
+      DTS:refId="Package.ConnectionManagers[RiskDB]"
+      DTS:CreationName="OLEDB"
+      DTS:DTSID="{CM-RISKDB-001}"
+      DTS:ObjectName="RiskDB">
+      <DTS:ObjectData>
+        <DTS:ConnectionManager
+          DTS:ConnectionString="Data Source=RISK-SERVER;Initial Catalog=RiskManagementDB;Provider=SQLNCLI11.1;Integrated Security=SSPI;Auto Translate=False;" />
+      </DTS:ObjectData>
+    </DTS:ConnectionManager>
+  </DTS:ConnectionManagers>
+
+  <!-- Event Handlers -->
+  <DTS:EventHandlers>
+    <DTS:EventHandler
+      DTS:refId="Package.EventHandlers[OnError]"
+      DTS:CreationName="OnError"
+      DTS:DTSID="{EH-ERROR-001}"
+      DTS:EventName="OnError">
+      <DTS:Executables>
+        <DTS:Executable
+          DTS:refId="Package.EventHandlers[OnError]\Log Error"
+          DTS:CreationName="Microsoft.ExecuteSQLTask"
+          DTS:Description="Log error to risk processing log"
+          DTS:DTSID="{LOG-ERROR-001}"
+          DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+          DTS:LocaleID="-1"
+          DTS:ObjectName="Log Error">
+          <DTS:ObjectData>
+            <SQLTask:SqlTaskData
+              SQLTask:Connection="{CM-RISKDB-001}"
+              SQLTask:SqlStatementSource="EXEC sp_LogRiskProcessingError @ProcessingDate = ?, @ErrorCode = ?, @ErrorDescription = ?"
+              xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask" />
+          </DTS:ObjectData>
+        </DTS:Executable>
+      </DTS:Executables>
+    </DTS:EventHandler>
+  </DTS:EventHandlers>
+
+  <!-- Logging -->
+  <DTS:LogProviders>
+    <DTS:LogProvider
+      DTS:ConfigString="RiskDB"
+      DTS:CreationName="DTS.LogProviderSQLServer.2"
+      DTS:DelayValidation="True"
+      DTS:Description="SSIS log provider for SQL Server"
+      DTS:DTSID="{LP-SQLSERVER-001}"
+      DTS:ObjectName="SSIS log provider for SQL Server" />
+  </DTS:LogProviders>
+
+  <!-- Package Configurations -->
+  <DTS:Configurations>
+    <DTS:Configuration
+      DTS:CreationName=""
+      DTS:DTSID="{CONFIG-RISKDB-001}"
+      DTS:ObjectName="RiskDB Configuration">
+      <DTS:ConfigurationString>RiskDB</DTS:ConfigurationString>
+    </DTS:Configuration>
+  </DTS:Configurations>
+</DTS:Executable>

@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003" ToolsVersion="4.0">
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Development</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <SchemaVersion>2.0</SchemaVersion>
+    <ProjectGuid>{F1A2B3C4-D5E6-F7G8-H9I0-J1K2L3M4N5O6}</ProjectGuid>
+    <OutputType>Library</OutputType>
+    <RootNamespace>Financial_Risk_Management_Platform</RootNamespace>
+    <AssemblyName>Financial_Risk_Management_Platform</AssemblyName>
+    <Name>Financial_Risk_Management_Platform</Name>
+    <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
+    <ProtectionLevel>EncryptSensitiveWithUserKey</ProtectionLevel>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Development|AnyCPU' ">
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <OutputPath>bin\Debug\</OutputPath>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <ItemGroup>
+    <Folder Include="Packages\" />
+    <Folder Include="Scripts\" />
+    <Folder Include="Config\" />
+    <Folder Include="Data\" />
+    <Folder Include="Monitoring\" />
+    <Folder Include="Documentation\" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectParameter Include="Project.params">
+      <Name>Project.params</Name>
+    </ProjectParameter>
+  </ItemGroup>
+  <ItemGroup>
+    <Package Include="Packages\01_Extract_Market_Data.dtsx">
+      <Name>01_Extract_Market_Data.dtsx</Name>
+      <SSIS:Property SSIS:Name="ID">{A1B2C3D4-E5F6-7890-ABCD-123456789001}</SSIS:Property>
+    </Package>
+    <Package Include="Packages\02_Extract_Trading_Positions.dtsx">
+      <Name>02_Extract_Trading_Positions.dtsx</Name>
+      <SSIS:Property SSIS:Name="ID">{A1B2C3D4-E5F6-7890-ABCD-123456789002}</SSIS:Property>
+    </Package>
+    <Package Include="Packages\03_Extract_Reference_Data.dtsx">
+      <Name>03_Extract_Reference_Data.dtsx</Name>
+      <SSIS:Property SSIS:Name="ID">{A1B2C3D4-E5F6-7890-ABCD-123456789003}</SSIS:Property>
+    </Package>
+    <Package Include="Packages\04_Calculate_Market_Risk.dtsx">
+      <Name>04_Calculate_Market_Risk.dtsx</Name>
+      <SSIS:Property SSIS:Name="ID">{A1B2C3D4-E5F6-7890-ABCD-123456789004}</SSIS:Property>
+    </Package>
+    <Package Include="Packages\05_Calculate_Credit_Risk.dtsx">
+      <Name>05_Calculate_Credit_Risk.dtsx</Name>
+      <SSIS:Property SSIS:Name="ID">{A1B2C3D4-E5F6-7890-ABCD-123456789005}</SSIS:Property>
+    </Package>
+    <Package Include="Packages\06_Calculate_Liquidity_Risk.dtsx">
+      <Name>06_Calculate_Liquidity_Risk.dtsx</Name>
+      <SSIS:Property SSIS:Name="ID">{A1B2C3D4-E5F6-7890-ABCD-123456789006}</SSIS:Property>
+    </Package>
+    <Package Include="Packages\07_Regulatory_Reporting.dtsx">
+      <Name>07_Regulatory_Reporting.dtsx</Name>
+      <SSIS:Property SSIS:Name="ID">{A1B2C3D4-E5F6-7890-ABCD-123456789007}</SSIS:Property>
+    </Package>
+    <Package Include="Packages\08_Stress_Testing.dtsx">
+      <Name>08_Stress_Testing.dtsx</Name>
+      <SSIS:Property SSIS:Name="ID">{A1B2C3D4-E5F6-7890-ABCD-123456789008}</SSIS:Property>
+    </Package>
+    <Package Include="Packages\09_Risk_Monitoring_Alerts.dtsx">
+      <Name>09_Risk_Monitoring_Alerts.dtsx</Name>
+      <SSIS:Property SSIS:Name="ID">{A1B2C3D4-E5F6-7890-ABCD-123456789009}</SSIS:Property>
+    </Package>
+    <Package Include="Packages\10_Master_Risk_Orchestrator.dtsx">
+      <Name>10_Master_Risk_Orchestrator.dtsx</Name>
+      <SSIS:Property SSIS:Name="ID">{A1B2C3D4-E5F6-7890-ABCD-123456789010}</SSIS:Property>
+    </Package>
+  </ItemGroup>
+</Project>

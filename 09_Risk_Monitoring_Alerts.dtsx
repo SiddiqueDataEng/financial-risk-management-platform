@@ -1,0 +1,394 @@
+<?xml version="1.0"?>
+<DTS:Executable xmlns:DTS="www.microsoft.com/SqlServer/Dts"
+  DTS:refId="Package"
+  DTS:CreationDate="1/31/2026 12:00:00 PM"
+  DTS:CreatorComputerName="RISK-SERVER"
+  DTS:CreatorName="RISK\SSISUser"
+  DTS:DTSID="{A1B2C3D4-E5F6-7890-ABCD-123456789009}"
+  DTS:ExecutableType="Microsoft.Package"
+  DTS:LastModifiedProductVersion="16.0.5035.3"
+  DTS:LocaleID="1033"
+  DTS:ObjectName="09_Risk_Monitoring_Alerts"
+  DTS:PackageType="5"
+  DTS:VersionBuild="1"
+  DTS:VersionGUID="{A1B2C3D4-E5F6-7890-ABCD-123456789009}">
+  <DTS:Property
+    DTS:Name="PackageFormatVersion">8</DTS:Property>
+  <DTS:ConnectionManagers>
+    <DTS:ConnectionManager
+      DTS:refId="Package.ConnectionManagers[RiskDW_Source]"
+      DTS:CreationName="OLEDB"
+      DTS:DTSID="{A1B2C3D4-E5F6-7890-ABCD-123456789090}"
+      DTS:ObjectName="RiskDW_Source">
+      <DTS:ObjectData>
+        <DTS:ConnectionManager
+          DTS:ConnectionString="Data Source=DW-SERVER;Initial Catalog=FinancialRiskDW;Provider=SQLNCLI11.1;Integrated Security=SSPI;Auto Translate=False;" />
+      </DTS:ObjectData>
+    </DTS:ConnectionManager>
+    <DTS:ConnectionManager
+      DTS:refId="Package.ConnectionManagers[SMTP_Connection]"
+      DTS:CreationName="SMTP"
+      DTS:DTSID="{A1B2C3D4-E5F6-7890-ABCD-123456789091}"
+      DTS:ObjectName="SMTP_Connection">
+      <DTS:ObjectData>
+        <DTS:ConnectionManager
+          DTS:ConnectionString="SmtpServer=mail.company.com;UseWindowsAuthentication=True;EnableSsl=False;" />
+      </DTS:ObjectData>
+    </DTS:ConnectionManager>
+  </DTS:ConnectionManagers>
+  <DTS:Variables>
+    <DTS:Variable
+      DTS:CreationName=""
+      DTS:DTSID="{A1B2C3D4-E5F6-7890-ABCD-123456789092}"
+      DTS:IncludeInDebugDump="2345"
+      DTS:Namespace="User"
+      DTS:ObjectName="MonitoringDate">
+      <DTS:VariableValue
+        DTS:DataType="7">1/31/2026 12:00:00 AM</DTS:VariableValue>
+    </DTS:Variable>
+    <DTS:Variable
+      DTS:CreationName=""
+      DTS:DTSID="{A1B2C3D4-E5F6-7890-ABCD-123456789093}"
+      DTS:IncludeInDebugDump="6789"
+      DTS:Namespace="User"
+      DTS:ObjectName="AlertsGenerated">
+      <DTS:VariableValue
+        DTS:DataType="3">0</DTS:VariableValue>
+    </DTS:Variable>
+  </DTS:Variables>
+  <DTS:Executables>
+    <DTS:Executable
+      DTS:refId="Package\Monitor Risk Limits"
+      DTS:CreationName="Microsoft.Pipeline"
+      DTS:Description="Monitor risk limits and generate alerts for breaches"
+      DTS:DTSID="{A1B2C3D4-E5F6-7890-ABCD-123456789094}"
+      DTS:ExecutableType="Microsoft.Pipeline"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Monitor Risk Limits"
+      DTS:TaskContact="Performs high-performance data extraction, transformation, and loading">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <pipeline
+          version="1">
+          <components>
+            <component
+              refId="1"
+              componentClassID="Microsoft.OLEDBSource"
+              contactInfo="OLE DB Source;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;7"
+              description="OLE DB Source"
+              name="Risk Limits Monitoring Source"
+              usesDispositions="true"
+              version="7">
+              <properties>
+                <property
+                  dataType="System.String"
+                  description="The SQL command to be executed."
+                  name="SqlCommand">WITH RiskLimitsCheck AS (
+    -- Market Risk Limits
+    SELECT 
+        'MARKET_RISK' as RiskType,
+        'VaR_LIMIT' as LimitType,
+        p.PortfolioID,
+        SUM(mr.PositionVaR) as CurrentValue,
+        rl.LimitValue,
+        rl.WarningThreshold,
+        CASE 
+            WHEN SUM(mr.PositionVaR) > rl.LimitValue THEN 'BREACH'
+            WHEN SUM(mr.PositionVaR) > rl.WarningThreshold THEN 'WARNING'
+            ELSE 'OK'
+        END as Status,
+        (SUM(mr.PositionVaR) / rl.LimitValue) as UtilizationRatio
+    FROM fact.MarketRiskMetrics mr
+    INNER JOIN fact.TradingPositions p ON mr.PositionID = p.PositionID
+    INNER JOIN dim.RiskLimits rl ON p.PortfolioID = rl.PortfolioID 
+        AND rl.RiskType = 'MARKET_RISK' AND rl.LimitType = 'VaR_LIMIT'
+    WHERE mr.CalculationDate = ?
+    GROUP BY p.PortfolioID, rl.LimitValue, rl.WarningThreshold
+    
+    UNION ALL
+    
+    -- Credit Risk Limits
+    SELECT 
+        'CREDIT_RISK' as RiskType,
+        'EXPOSURE_LIMIT' as LimitType,
+        p.PortfolioID,
+        SUM(cr.CreditExposure) as CurrentValue,
+        rl.LimitValue,
+        rl.WarningThreshold,
+        CASE 
+            WHEN SUM(cr.CreditExposure) > rl.LimitValue THEN 'BREACH'
+            WHEN SUM(cr.CreditExposure) > rl.WarningThreshold THEN 'WARNING'
+            ELSE 'OK'
+        END as Status,
+        (SUM(cr.CreditExposure) / rl.LimitValue) as UtilizationRatio
+    FROM fact.CreditRiskMetrics cr
+    INNER JOIN fact.TradingPositions p ON cr.PositionID = p.PositionID
+    INNER JOIN dim.RiskLimits rl ON p.PortfolioID = rl.PortfolioID 
+        AND rl.RiskType = 'CREDIT_RISK' AND rl.LimitType = 'EXPOSURE_LIMIT'
+    WHERE cr.CalculationDate = ?
+    GROUP BY p.PortfolioID, rl.LimitValue, rl.WarningThreshold
+    
+    UNION ALL
+    
+    -- Liquidity Risk Limits
+    SELECT 
+        'LIQUIDITY_RISK' as RiskType,
+        'LCR_MINIMUM' as LimitType,
+        lr.PortfolioID,
+        lr.LCR as CurrentValue,
+        rl.LimitValue,
+        rl.WarningThreshold,
+        CASE 
+            WHEN lr.LCR < rl.LimitValue THEN 'BREACH'
+            WHEN lr.LCR < rl.WarningThreshold THEN 'WARNING'
+            ELSE 'OK'
+        END as Status,
+        (lr.LCR / rl.LimitValue) as UtilizationRatio
+    FROM fact.LiquidityRiskMetrics lr
+    INNER JOIN dim.RiskLimits rl ON lr.PortfolioID = rl.PortfolioID 
+        AND rl.RiskType = 'LIQUIDITY_RISK' AND rl.LimitType = 'LCR_MINIMUM'
+    WHERE lr.CalculationDate = ?
+    
+    UNION ALL
+    
+    -- Concentration Risk Limits
+    SELECT 
+        'CONCENTRATION_RISK' as RiskType,
+        'COUNTERPARTY_LIMIT' as LimitType,
+        p.PortfolioID,
+        SUM(p.MarketValue) as CurrentValue,
+        rl.LimitValue,
+        rl.WarningThreshold,
+        CASE 
+            WHEN SUM(p.MarketValue) > rl.LimitValue THEN 'BREACH'
+            WHEN SUM(p.MarketValue) > rl.WarningThreshold THEN 'WARNING'
+            ELSE 'OK'
+        END as Status,
+        (SUM(p.MarketValue) / rl.LimitValue) as UtilizationRatio
+    FROM fact.TradingPositions p
+    INNER JOIN dim.RiskLimits rl ON p.CounterpartyID = rl.CounterpartyID 
+        AND rl.RiskType = 'CONCENTRATION_RISK' AND rl.LimitType = 'COUNTERPARTY_LIMIT'
+    WHERE p.AsOfDate = ?
+    GROUP BY p.PortfolioID, p.CounterpartyID, rl.LimitValue, rl.WarningThreshold
+)
+SELECT 
+    RiskType,
+    LimitType,
+    PortfolioID,
+    CurrentValue,
+    LimitValue,
+    WarningThreshold,
+    Status,
+    UtilizationRatio,
+    CASE 
+        WHEN Status = 'BREACH' THEN 'CRITICAL'
+        WHEN Status = 'WARNING' THEN 'HIGH'
+        ELSE 'LOW'
+    END as Severity,
+    ? as MonitoringDate,
+    GETDATE() as AlertTime
+FROM RiskLimitsCheck
+WHERE Status IN ('BREACH', 'WARNING')
+ORDER BY 
+    CASE WHEN Status = 'BREACH' THEN 1 ELSE 2 END,
+    UtilizationRatio DESC</property>
+                <property
+                  dataType="System.String"
+                  description="The mappings between the parameters in the SQL command and variables."
+                  name="ParameterMapping">"Parameter0:Input",{A1B2C3D4-E5F6-7890-ABCD-123456789092},,135;"Parameter1:Input",{A1B2C3D4-E5F6-7890-ABCD-123456789092},,135;"Parameter2:Input",{A1B2C3D4-E5F6-7890-ABCD-123456789092},,135;"Parameter3:Input",{A1B2C3D4-E5F6-7890-ABCD-123456789092},,135;"Parameter4:Input",{A1B2C3D4-E5F6-7890-ABCD-123456789092},,135;</property>
+              </properties>
+              <connections>
+                <connection
+                  refId="1"
+                  connectionManagerID="Package.ConnectionManagers[RiskDW_Source]"
+                  connectionManagerRefId="Package.ConnectionManagers[RiskDW_Source]"
+                  description="The OLE DB runtime connection used to access the database."
+                  name="OleDbConnection" />
+              </connections>
+            </component>
+            <component
+              refId="2"
+              componentClassID="Microsoft.ConditionalSplit"
+              contactInfo="Conditional Split;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;0"
+              description="Route alerts based on severity"
+              name="Alert Severity Classification"
+              usesDispositions="true"
+              version="0">
+              <properties>
+                <property
+                  dataType="System.String"
+                  description="Default output name"
+                  name="DefaultOutputName">Low Priority Alerts</property>
+              </properties>
+              <outputs>
+                <output
+                  refId="2"
+                  name="Critical Alerts"
+                  exclusionGroup="1"
+                  synchronousInputId="2">
+                  <properties>
+                    <property
+                      dataType="System.String"
+                      description="Condition for critical alerts"
+                      name="Expression">Severity == "CRITICAL" || Status == "BREACH"</property>
+                  </properties>
+                </output>
+                <output
+                  refId="3"
+                  name="High Priority Alerts"
+                  exclusionGroup="1"
+                  synchronousInputId="2">
+                  <properties>
+                    <property
+                      dataType="System.String"
+                      description="Condition for high priority alerts"
+                      name="Expression">Severity == "HIGH" || Status == "WARNING"</property>
+                  </properties>
+                </output>
+              </outputs>
+            </component>
+            <component
+              refId="3"
+              componentClassID="Microsoft.OLEDBDestination"
+              contactInfo="OLE DB Destination;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;4"
+              description="OLE DB Destination"
+              name="Risk Alerts Repository"
+              usesDispositions="true"
+              version="4">
+              <properties>
+                <property
+                  dataType="System.String"
+                  description="Specifies the name of the database object used to open a rowset."
+                  name="OpenRowset">[alerts].[RiskLimitAlerts]</property>
+                <property
+                  dataType="System.String"
+                  description="Specifies options to be used with fast load.  Applies only if fast load is turned on."
+                  name="FastLoadOptions">TABLOCK,CHECK_CONSTRAINTS</property>
+              </properties>
+              <connections>
+                <connection
+                  refId="3"
+                  connectionManagerID="Package.ConnectionManagers[RiskDW_Source]"
+                  connectionManagerRefId="Package.ConnectionManagers[RiskDW_Source]"
+                  description="The OLE DB runtime connection used to access the database."
+                  name="OleDbConnection" />
+              </connections>
+            </component>
+            <component
+              refId="4"
+              componentClassID="Microsoft.OLEDBDestination"
+              contactInfo="OLE DB Destination;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;4"
+              description="OLE DB Destination"
+              name="Critical Alerts Queue"
+              usesDispositions="true"
+              version="4">
+              <properties>
+                <property
+                  dataType="System.String"
+                  description="Specifies the name of the database object used to open a rowset."
+                  name="OpenRowset">[alerts].[CriticalRiskAlerts]</property>
+                <property
+                  dataType="System.String"
+                  description="Specifies options to be used with fast load.  Applies only if fast load is turned on."
+                  name="FastLoadOptions">TABLOCK,CHECK_CONSTRAINTS</property>
+              </properties>
+              <connections>
+                <connection
+                  refId="4"
+                  connectionManagerID="Package.ConnectionManagers[RiskDW_Source]"
+                  connectionManagerRefId="Package.ConnectionManagers[RiskDW_Source]"
+                  description="The OLE DB runtime connection used to access the database."
+                  name="OleDbConnection" />
+              </connections>
+            </component>
+          </components>
+          <paths>
+            <path
+              refId="1"
+              endId="2"
+              name="Risk Limits Output"
+              startId="1" />
+            <path
+              refId="2"
+              endId="3"
+              name="Low Priority Alerts"
+              startId="2" />
+            <path
+              refId="3"
+              endId="3"
+              name="High Priority Alerts"
+              startId="2" />
+            <path
+              refId="4"
+              endId="4"
+              name="Critical Alerts"
+              startId="2" />
+          </paths>
+        </pipeline>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\Send Alert Notifications"
+      DTS:CreationName="Microsoft.SendMailTask"
+      DTS:Description="Send email notifications for critical risk alerts"
+      DTS:DTSID="{A1B2C3D4-E5F6-7890-ABCD-123456789095}"
+      DTS:ExecutableType="Microsoft.SendMailTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Send Alert Notifications"
+      DTS:TaskContact="Send Mail Task; Microsoft Corporation; SQL Server 2019; © 2019 Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1"
+      DTS:ThreadHint="0">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <SendMailTask
+          SmtpConnection="{A1B2C3D4-E5F6-7890-ABCD-123456789091}"
+          From="risk.alerts@company.com"
+          To="risk.management@company.com"
+          Subject="CRITICAL: Risk Limit Breach Alert"
+          MessageSourceType="DirectInput"
+          MessageSource="Critical risk limit breaches have been detected. Please review the risk dashboard immediately."
+          Priority="High" />
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\Update Alert Statistics"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:Description="Update alert statistics and monitoring metrics"
+      DTS:DTSID="{A1B2C3D4-E5F6-7890-ABCD-123456789096}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Update Alert Statistics"
+      DTS:TaskContact="Execute SQL Task; Microsoft Corporation; SQL Server 2019; © 2019 Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1"
+      DTS:ThreadHint="0">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{A1B2C3D4-E5F6-7890-ABCD-123456789090}"
+          SQLTask:SqlStatementSource="EXEC [dbo].[UpdateAlertStatistics] @MonitoringDate = ?"
+          SQLTask:ParameterMapping="0,Input,User::MonitoringDate,135,-1;"
+          SQLTask:ResultType="ResultSetType_SingleRow">
+          <SQLTask:ResultBinding
+            SQLTask:ResultName="AlertsGenerated"
+            SQLTask:DtsVariableName="User::AlertsGenerated" />
+        </SQLTask:SqlTaskData>
+      </DTS:ObjectData>
+    </DTS:Executable>
+  </DTS:Executables>
+  <DTS:PrecedenceConstraints>
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Constraint]"
+      DTS:CreationName=""
+      DTS:DTSID="{A1B2C3D4-E5F6-7890-ABCD-123456789097}"
+      DTS:From="Package\Monitor Risk Limits"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Constraint"
+      DTS:To="Package\Send Alert Notifications" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Constraint 1]"
+      DTS:CreationName=""
+      DTS:DTSID="{A1B2C3D4-E5F6-7890-ABCD-123456789098}"
+      DTS:From="Package\Send Alert Notifications"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Constraint 1"
+      DTS:To="Package\Update Alert Statistics" />
+  </DTS:PrecedenceConstraints>
+</DTS:Executable>

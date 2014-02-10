@@ -1,0 +1,625 @@
+<?xml version="1.0"?>
+<DTS:Executable xmlns:DTS="www.microsoft.com/SqlServer/Dts"
+  DTS:refId="Package"
+  DTS:CreationDate="1/31/2026 12:00:00 PM"
+  DTS:CreatorComputerName="RISK-SERVER"
+  DTS:CreatorName="RISK\SSISUser"
+  DTS:DTSID="{A1B2C3D4-E5F6-7890-ABCD-123456789002}"
+  DTS:ExecutableType="Microsoft.Package"
+  DTS:LastModifiedProductVersion="16.0.5035.3"
+  DTS:LocaleID="1033"
+  DTS:ObjectName="02_Extract_Trading_Positions"
+  DTS:PackageType="5"
+  DTS:VersionBuild="1"
+  DTS:VersionGUID="{A1B2C3D4-E5F6-7890-ABCD-123456789002}">
+  <DTS:Property
+    DTS:Name="PackageFormatVersion">8</DTS:Property>
+  <DTS:ConnectionManagers>
+    <DTS:ConnectionManager
+      DTS:refId="Package.ConnectionManagers[TradingSystem_Source]"
+      DTS:CreationName="OLEDB"
+      DTS:DTSID="{A1B2C3D4-E5F6-7890-ABCD-123456789031}"
+      DTS:ObjectName="TradingSystem_Source">
+      <DTS:ObjectData>
+        <DTS:ConnectionManager
+          DTS:ConnectionString="Data Source=TRADING-SERVER;Initial Catalog=TradingSystemDB;Provider=SQLNCLI11.1;Integrated Security=SSPI;Auto Translate=False;" />
+      </DTS:ObjectData>
+    </DTS:ConnectionManager>
+    <DTS:ConnectionManager
+      DTS:refId="Package.ConnectionManagers[RiskDB_Destination]"
+      DTS:CreationName="OLEDB"
+      DTS:DTSID="{A1B2C3D4-E5F6-7890-ABCD-123456789032}"
+      DTS:ObjectName="RiskDB_Destination">
+      <DTS:ObjectData>
+        <DTS:ConnectionManager
+          DTS:ConnectionString="Data Source=RISK-SERVER;Initial Catalog=RiskManagementDB;Provider=SQLNCLI11.1;Integrated Security=SSPI;Auto Translate=False;" />
+      </DTS:ObjectData>
+    </DTS:ConnectionManager>
+  </DTS:ConnectionManagers>
+  <DTS:Variables>
+    <DTS:Variable
+      DTS:CreationName=""
+      DTS:DTSID="{A1B2C3D4-E5F6-7890-ABCD-123456789033}"
+      DTS:IncludeInDebugDump="2345"
+      DTS:Namespace="User"
+      DTS:ObjectName="PositionDate">
+      <DTS:VariableValue
+        DTS:DataType="7">1/31/2026 12:00:00 AM</DTS:VariableValue>
+    </DTS:Variable>
+    <DTS:Variable
+      DTS:CreationName=""
+      DTS:DTSID="{A1B2C3D4-E5F6-7890-ABCD-123456789034}"
+      DTS:IncludeInDebugDump="6789"
+      DTS:Namespace="User"
+      DTS:ObjectName="PositionsProcessed">
+      <DTS:VariableValue
+        DTS:DataType="3">0</DTS:VariableValue>
+    </DTS:Variable>
+    <DTS:Variable
+      DTS:CreationName=""
+      DTS:DTSID="{A1B2C3D4-E5F6-7890-ABCD-123456789035}"
+      DTS:IncludeInDebugDump="2345"
+      DTS:Namespace="User"
+      DTS:ObjectName="TotalNotional">
+      <DTS:VariableValue
+        DTS:DataType="5">0.0</DTS:VariableValue>
+    </DTS:Variable>
+  </DTS:Variables>
+  <DTS:Executables>
+    <DTS:Executable
+      DTS:refId="Package\Extract Equity Positions"
+      DTS:CreationName="Microsoft.Pipeline"
+      DTS:Description="Extract equity positions from trading systems"
+      DTS:DTSID="{A1B2C3D4-E5F6-7890-ABCD-123456789036}"
+      DTS:ExecutableType="Microsoft.Pipeline"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Extract Equity Positions"
+      DTS:TaskContact="Performs high-performance data extraction, transformation, and loading">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <pipeline
+          version="1">
+          <components>
+            <component
+              refId="1"
+              componentClassID="Microsoft.OLEDBSource"
+              contactInfo="OLE DB Source;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;7"
+              description="OLE DB Source"
+              name="Equity Positions Source"
+              usesDispositions="true"
+              version="7">
+              <properties>
+                <property
+                  dataType="System.String"
+                  description="The SQL command to be executed."
+                  name="SqlCommand">SELECT 
+    p.PositionID,
+    p.TraderID,
+    p.BookID,
+    p.SecurityID,
+    p.AssetClass,
+    p.Quantity,
+    p.AveragePrice,
+    p.MarketValue,
+    p.UnrealizedPnL,
+    p.RealizedPnL,
+    p.PositionDate,
+    p.Currency,
+    p.Sector,
+    p.Industry,
+    s.Beta,
+    s.MarketCap,
+    s.DividendYield,
+    CASE 
+        WHEN ABS(p.Quantity * p.AveragePrice) > 10000000 THEN 'LARGE'
+        WHEN ABS(p.Quantity * p.AveragePrice) > 1000000 THEN 'MEDIUM'
+        ELSE 'SMALL'
+    END as PositionSize,
+    CASE 
+        WHEN p.Quantity > 0 THEN 'LONG'
+        WHEN p.Quantity < 0 THEN 'SHORT'
+        ELSE 'FLAT'
+    END as PositionType,
+    ABS(p.Quantity * p.AveragePrice) as NotionalValue
+FROM Positions p
+LEFT JOIN Securities s ON p.SecurityID = s.SecurityID
+WHERE p.AssetClass = 'EQUITY'
+    AND p.PositionDate = ?
+    AND ABS(p.Quantity) > 0
+ORDER BY ABS(p.Quantity * p.AveragePrice) DESC</property>
+                <property
+                  dataType="System.String"
+                  description="The mappings between the parameters in the SQL command and variables."
+                  name="ParameterMapping">"Parameter0:Input",{A1B2C3D4-E5F6-7890-ABCD-123456789033},,135;</property>
+              </properties>
+              <connections>
+                <connection
+                  refId="1"
+                  connectionManagerID="Package.ConnectionManagers[TradingSystem_Source]"
+                  connectionManagerRefId="Package.ConnectionManagers[TradingSystem_Source]"
+                  description="The OLE DB runtime connection used to access the database."
+                  name="OleDbConnection" />
+              </connections>
+            </component>
+            <component
+              refId="2"
+              componentClassID="Microsoft.DerivedColumn"
+              contactInfo="Derived Column;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;0"
+              description="Calculate position risk metrics"
+              name="Calculate Position Metrics"
+              usesDispositions="true"
+              version="0">
+              <properties>
+                <property
+                  containsID="true"
+                  dataType="System.String"
+                  description="Delta calculation for equity positions"
+                  expressionType="Notify"
+                  name="Delta">PositionType == "LONG" ? 1.0 : (PositionType == "SHORT" ? -1.0 : 0.0)</property>
+                <property
+                  containsID="true"
+                  dataType="System.String"
+                  description="Gamma calculation (0 for linear instruments)"
+                  expressionType="Notify"
+                  name="Gamma">0.0</property>
+                <property
+                  containsID="true"
+                  dataType="System.String"
+                  description="Vega calculation (0 for equity positions)"
+                  expressionType="Notify"
+                  name="Vega">0.0</property>
+                <property
+                  containsID="true"
+                  dataType="System.String"
+                  description="Theta calculation (0 for equity positions)"
+                  expressionType="Notify"
+                  name="Theta">0.0</property>
+                <property
+                  containsID="true"
+                  dataType="System.String"
+                  description="Risk weight based on beta and position size"
+                  expressionType="Notify"
+                  name="RiskWeight">Beta * (NotionalValue / 1000000)</property>
+                <property
+                  containsID="true"
+                  dataType="System.String"
+                  description="Concentration risk flag"
+                  expressionType="Notify"
+                  name="ConcentrationRisk">NotionalValue > 50000000 ? "HIGH" : (NotionalValue > 10000000 ? "MEDIUM" : "LOW")</property>
+                <property
+                  containsID="true"
+                  dataType="System.String"
+                  description="Processing timestamp"
+                  expressionType="Notify"
+                  name="ProcessedDate">GETDATE()</property>
+              </properties>
+            </component>
+            <component
+              refId="3"
+              componentClassID="Microsoft.OLEDBDestination"
+              contactInfo="OLE DB Destination;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;4"
+              description="OLE DB Destination"
+              name="Equity Positions Destination"
+              usesDispositions="true"
+              version="4">
+              <properties>
+                <property
+                  dataType="System.String"
+                  description="Specifies the name of the database object used to open a rowset."
+                  name="OpenRowset">[fact].[EquityPositions]</property>
+                <property
+                  dataType="System.String"
+                  description="Specifies options to be used with fast load.  Applies only if fast load is turned on."
+                  name="FastLoadOptions">TABLOCK,CHECK_CONSTRAINTS</property>
+              </properties>
+              <connections>
+                <connection
+                  refId="3"
+                  connectionManagerID="Package.ConnectionManagers[RiskDB_Destination]"
+                  connectionManagerRefId="Package.ConnectionManagers[RiskDB_Destination]"
+                  description="The OLE DB runtime connection used to access the database."
+                  name="OleDbConnection" />
+              </connections>
+            </component>
+          </components>
+          <paths>
+            <path
+              refId="1"
+              endId="2"
+              name="Equity Positions Output"
+              startId="1" />
+            <path
+              refId="2"
+              endId="3"
+              name="Position Metrics Output"
+              startId="2" />
+          </paths>
+        </pipeline>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\Extract Fixed Income Positions"
+      DTS:CreationName="Microsoft.Pipeline"
+      DTS:Description="Extract fixed income positions from trading systems"
+      DTS:DTSID="{A1B2C3D4-E5F6-7890-ABCD-123456789037}"
+      DTS:ExecutableType="Microsoft.Pipeline"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Extract Fixed Income Positions"
+      DTS:TaskContact="Performs high-performance data extraction, transformation, and loading">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <pipeline
+          version="1">
+          <components>
+            <component
+              refId="1"
+              componentClassID="Microsoft.OLEDBSource"
+              contactInfo="OLE DB Source;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;7"
+              description="OLE DB Source"
+              name="Fixed Income Positions Source"
+              usesDispositions="true"
+              version="7">
+              <properties>
+                <property
+                  dataType="System.String"
+                  description="The SQL command to be executed."
+                  name="SqlCommand">SELECT 
+    p.PositionID,
+    p.TraderID,
+    p.BookID,
+    p.SecurityID,
+    p.AssetClass,
+    p.Quantity,
+    p.AveragePrice,
+    p.MarketValue,
+    p.UnrealizedPnL,
+    p.RealizedPnL,
+    p.PositionDate,
+    p.Currency,
+    b.CouponRate,
+    b.MaturityDate,
+    b.Duration,
+    b.Convexity,
+    b.CreditRating,
+    b.YieldToMaturity,
+    DATEDIFF(DAY, GETDATE(), b.MaturityDate) / 365.0 as TimeToMaturity,
+    CASE 
+        WHEN b.CreditRating IN ('AAA', 'AA+', 'AA', 'AA-') THEN 'INVESTMENT_GRADE_HIGH'
+        WHEN b.CreditRating IN ('A+', 'A', 'A-', 'BBB+', 'BBB', 'BBB-') THEN 'INVESTMENT_GRADE_LOW'
+        WHEN b.CreditRating IN ('BB+', 'BB', 'BB-', 'B+', 'B', 'B-') THEN 'HIGH_YIELD'
+        ELSE 'UNRATED'
+    END as CreditCategory,
+    ABS(p.Quantity * p.AveragePrice) as NotionalValue
+FROM Positions p
+LEFT JOIN Bonds b ON p.SecurityID = b.SecurityID
+WHERE p.AssetClass = 'FIXED_INCOME'
+    AND p.PositionDate = ?
+    AND ABS(p.Quantity) > 0
+ORDER BY ABS(p.Quantity * p.AveragePrice) DESC</property>
+                <property
+                  dataType="System.String"
+                  description="The mappings between the parameters in the SQL command and variables."
+                  name="ParameterMapping">"Parameter0:Input",{A1B2C3D4-E5F6-7890-ABCD-123456789033},,135;</property>
+              </properties>
+              <connections>
+                <connection
+                  refId="1"
+                  connectionManagerID="Package.ConnectionManagers[TradingSystem_Source]"
+                  connectionManagerRefId="Package.ConnectionManagers[TradingSystem_Source]"
+                  description="The OLE DB runtime connection used to access the database."
+                  name="OleDbConnection" />
+              </connections>
+            </component>
+            <component
+              refId="2"
+              componentClassID="Microsoft.DerivedColumn"
+              contactInfo="Derived Column;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;0"
+              description="Calculate fixed income risk metrics"
+              name="Calculate Bond Risk Metrics"
+              usesDispositions="true"
+              version="0">
+              <properties>
+                <property
+                  containsID="true"
+                  dataType="System.String"
+                  description="Dollar duration calculation"
+                  expressionType="Notify"
+                  name="DollarDuration">Duration * NotionalValue / 100</property>
+                <property
+                  containsID="true"
+                  dataType="System.String"
+                  description="Dollar convexity calculation"
+                  expressionType="Notify"
+                  name="DollarConvexity">Convexity * NotionalValue / 10000</property>
+                <property
+                  containsID="true"
+                  dataType="System.String"
+                  description="Credit spread risk"
+                  expressionType="Notify"
+                  name="CreditSpreadRisk">CreditCategory == "HIGH_YIELD" ? NotionalValue * 0.05 : (CreditCategory == "INVESTMENT_GRADE_LOW" ? NotionalValue * 0.02 : NotionalValue * 0.01)</property>
+                <property
+                  containsID="true"
+                  dataType="System.String"
+                  description="Interest rate risk bucket"
+                  expressionType="Notify"
+                  name="IRRiskBucket">TimeToMaturity <= 1 ? "SHORT" : (TimeToMaturity <= 5 ? "MEDIUM" : "LONG")</property>
+                <property
+                  containsID="true"
+                  dataType="System.String"
+                  description="Processing timestamp"
+                  expressionType="Notify"
+                  name="ProcessedDate">GETDATE()</property>
+              </properties>
+            </component>
+            <component
+              refId="3"
+              componentClassID="Microsoft.OLEDBDestination"
+              contactInfo="OLE DB Destination;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;4"
+              description="OLE DB Destination"
+              name="Fixed Income Positions Destination"
+              usesDispositions="true"
+              version="4">
+              <properties>
+                <property
+                  dataType="System.String"
+                  description="Specifies the name of the database object used to open a rowset."
+                  name="OpenRowset">[fact].[FixedIncomePositions]</property>
+                <property
+                  dataType="System.String"
+                  description="Specifies options to be used with fast load.  Applies only if fast load is turned on."
+                  name="FastLoadOptions">TABLOCK,CHECK_CONSTRAINTS</property>
+              </properties>
+              <connections>
+                <connection
+                  refId="3"
+                  connectionManagerID="Package.ConnectionManagers[RiskDB_Destination]"
+                  connectionManagerRefId="Package.ConnectionManagers[RiskDB_Destination]"
+                  description="The OLE DB runtime connection used to access the database."
+                  name="OleDbConnection" />
+              </connections>
+            </component>
+          </components>
+          <paths>
+            <path
+              refId="1"
+              endId="2"
+              name="Fixed Income Positions Output"
+              startId="1" />
+            <path
+              refId="2"
+              endId="3"
+              name="Bond Risk Metrics Output"
+              startId="2" />
+          </paths>
+        </pipeline>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\Extract Derivatives Positions"
+      DTS:CreationName="Microsoft.Pipeline"
+      DTS:Description="Extract derivatives positions from trading systems"
+      DTS:DTSID="{A1B2C3D4-E5F6-7890-ABCD-123456789038}"
+      DTS:ExecutableType="Microsoft.Pipeline"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Extract Derivatives Positions"
+      DTS:TaskContact="Performs high-performance data extraction, transformation, and loading">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <pipeline
+          version="1">
+          <components>
+            <component
+              refId="1"
+              componentClassID="Microsoft.OLEDBSource"
+              contactInfo="OLE DB Source;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;7"
+              description="OLE DB Source"
+              name="Derivatives Positions Source"
+              usesDispositions="true"
+              version="7">
+              <properties>
+                <property
+                  dataType="System.String"
+                  description="The SQL command to be executed."
+                  name="SqlCommand">SELECT 
+    p.PositionID,
+    p.TraderID,
+    p.BookID,
+    p.SecurityID,
+    p.AssetClass,
+    p.Quantity,
+    p.AveragePrice,
+    p.MarketValue,
+    p.UnrealizedPnL,
+    p.RealizedPnL,
+    p.PositionDate,
+    p.Currency,
+    d.InstrumentType,
+    d.UnderlyingAsset,
+    d.StrikePrice,
+    d.ExpirationDate,
+    d.OptionType,
+    d.Delta,
+    d.Gamma,
+    d.Vega,
+    d.Theta,
+    d.Rho,
+    d.ImpliedVolatility,
+    DATEDIFF(DAY, GETDATE(), d.ExpirationDate) as DaysToExpiry,
+    CASE 
+        WHEN d.InstrumentType = 'OPTION' AND d.OptionType = 'CALL' THEN 'CALL_OPTION'
+        WHEN d.InstrumentType = 'OPTION' AND d.OptionType = 'PUT' THEN 'PUT_OPTION'
+        WHEN d.InstrumentType = 'FUTURE' THEN 'FUTURE'
+        WHEN d.InstrumentType = 'SWAP' THEN 'SWAP'
+        ELSE 'OTHER_DERIVATIVE'
+    END as DerivativeCategory,
+    ABS(p.Quantity * p.AveragePrice) as NotionalValue
+FROM Positions p
+LEFT JOIN Derivatives d ON p.SecurityID = d.SecurityID
+WHERE p.AssetClass = 'DERIVATIVE'
+    AND p.PositionDate = ?
+    AND ABS(p.Quantity) > 0
+ORDER BY ABS(p.Quantity * p.AveragePrice) DESC</property>
+                <property
+                  dataType="System.String"
+                  description="The mappings between the parameters in the SQL command and variables."
+                  name="ParameterMapping">"Parameter0:Input",{A1B2C3D4-E5F6-7890-ABCD-123456789033},,135;</property>
+              </properties>
+              <connections>
+                <connection
+                  refId="1"
+                  connectionManagerID="Package.ConnectionManagers[TradingSystem_Source]"
+                  connectionManagerRefId="Package.ConnectionManagers[TradingSystem_Source]"
+                  description="The OLE DB runtime connection used to access the database."
+                  name="OleDbConnection" />
+              </connections>
+            </component>
+            <component
+              refId="2"
+              componentClassID="Microsoft.DerivedColumn"
+              contactInfo="Derived Column;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;0"
+              description="Calculate derivatives risk metrics"
+              name="Calculate Derivatives Risk Metrics"
+              usesDispositions="true"
+              version="0">
+              <properties>
+                <property
+                  containsID="true"
+                  dataType="System.String"
+                  description="Dollar delta calculation"
+                  expressionType="Notify"
+                  name="DollarDelta">Delta * Quantity * AveragePrice</property>
+                <property
+                  containsID="true"
+                  dataType="System.String"
+                  description="Dollar gamma calculation"
+                  expressionType="Notify"
+                  name="DollarGamma">Gamma * Quantity * AveragePrice</property>
+                <property
+                  containsID="true"
+                  dataType="System.String"
+                  description="Dollar vega calculation"
+                  expressionType="Notify"
+                  name="DollarVega">Vega * Quantity</property>
+                <property
+                  containsID="true"
+                  dataType="System.String"
+                  description="Dollar theta calculation"
+                  expressionType="Notify"
+                  name="DollarTheta">Theta * Quantity</property>
+                <property
+                  containsID="true"
+                  dataType="System.String"
+                  description="Time decay risk"
+                  expressionType="Notify"
+                  name="TimeDecayRisk">DaysToExpiry <= 30 ? "HIGH" : (DaysToExpiry <= 90 ? "MEDIUM" : "LOW")</property>
+                <property
+                  containsID="true"
+                  dataType="System.String"
+                  description="Moneyness calculation"
+                  expressionType="Notify"
+                  name="Moneyness">StrikePrice > 0 ? AveragePrice / StrikePrice : 1.0</property>
+                <property
+                  containsID="true"
+                  dataType="System.String"
+                  description="Processing timestamp"
+                  expressionType="Notify"
+                  name="ProcessedDate">GETDATE()</property>
+              </properties>
+            </component>
+            <component
+              refId="3"
+              componentClassID="Microsoft.OLEDBDestination"
+              contactInfo="OLE DB Destination;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;4"
+              description="OLE DB Destination"
+              name="Derivatives Positions Destination"
+              usesDispositions="true"
+              version="4">
+              <properties>
+                <property
+                  dataType="System.String"
+                  description="Specifies the name of the database object used to open a rowset."
+                  name="OpenRowset">[fact].[DerivativesPositions]</property>
+                <property
+                  dataType="System.String"
+                  description="Specifies options to be used with fast load.  Applies only if fast load is turned on."
+                  name="FastLoadOptions">TABLOCK,CHECK_CONSTRAINTS</property>
+              </properties>
+              <connections>
+                <connection
+                  refId="3"
+                  connectionManagerID="Package.ConnectionManagers[RiskDB_Destination]"
+                  connectionManagerRefId="Package.ConnectionManagers[RiskDB_Destination]"
+                  description="The OLE DB runtime connection used to access the database."
+                  name="OleDbConnection" />
+              </connections>
+            </component>
+          </components>
+          <paths>
+            <path
+              refId="1"
+              endId="2"
+              name="Derivatives Positions Output"
+              startId="1" />
+            <path
+              refId="2"
+              endId="3"
+              name="Derivatives Risk Metrics Output"
+              startId="2" />
+          </paths>
+        </pipeline>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\Calculate Position Summary"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:Description="Calculate position summary and exposure metrics"
+      DTS:DTSID="{A1B2C3D4-E5F6-7890-ABCD-123456789039}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Calculate Position Summary"
+      DTS:TaskContact="Execute SQL Task; Microsoft Corporation; SQL Server 2019; © 2019 Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1"
+      DTS:ThreadHint="0">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{A1B2C3D4-E5F6-7890-ABCD-123456789032}"
+          SQLTask:SqlStatementSource="EXEC [dbo].[CalculatePositionSummary] @PositionDate = ?"
+          SQLTask:ParameterMapping="0,Input,User::PositionDate,135,-1;"
+          SQLTask:ResultType="ResultSetType_SingleRow">
+          <SQLTask:ResultBinding
+            SQLTask:ResultName="TotalPositions"
+            SQLTask:DtsVariableName="User::PositionsProcessed" />
+          <SQLTask:ResultBinding
+            SQLTask:ResultName="TotalNotional"
+            SQLTask:DtsVariableName="User::TotalNotional" />
+        </SQLTask:SqlTaskData>
+      </DTS:ObjectData>
+    </DTS:Executable>
+  </DTS:Executables>
+  <DTS:PrecedenceConstraints>
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Constraint]"
+      DTS:CreationName=""
+      DTS:DTSID="{A1B2C3D4-E5F6-7890-ABCD-123456789040}"
+      DTS:From="Package\Extract Equity Positions"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Constraint"
+      DTS:To="Package\Calculate Position Summary" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Constraint 1]"
+      DTS:CreationName=""
+      DTS:DTSID="{A1B2C3D4-E5F6-7890-ABCD-123456789041}"
+      DTS:From="Package\Extract Fixed Income Positions"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Constraint 1"
+      DTS:To="Package\Calculate Position Summary" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Constraint 2]"
+      DTS:CreationName=""
+      DTS:DTSID="{A1B2C3D4-E5F6-7890-ABCD-123456789042}"
+      DTS:From="Package\Extract Derivatives Positions"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Constraint 2"
+      DTS:To="Package\Calculate Position Summary" />
+  </DTS:PrecedenceConstraints>
+</DTS:Executable>

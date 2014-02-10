@@ -1,0 +1,613 @@
+<?xml version="1.0"?>
+<DTS:Executable xmlns:DTS="www.microsoft.com/SqlServer/Dts"
+  DTS:refId="Package"
+  DTS:CreationDate="1/31/2026 12:00:00 PM"
+  DTS:CreatorComputerName="RISK-SERVER"
+  DTS:CreatorName="RISK\SSISUser"
+  DTS:DTSID="{A1B2C3D4-E5F6-7890-ABCD-123456789003}"
+  DTS:ExecutableType="Microsoft.Package"
+  DTS:LastModifiedProductVersion="16.0.5035.3"
+  DTS:LocaleID="1033"
+  DTS:ObjectName="03_Extract_Reference_Data"
+  DTS:PackageType="5"
+  DTS:VersionBuild="1"
+  DTS:VersionGUID="{A1B2C3D4-E5F6-7890-ABCD-123456789003}">
+  <DTS:Property
+    DTS:Name="PackageFormatVersion">8</DTS:Property>
+  <DTS:ConnectionManagers>
+    <DTS:ConnectionManager
+      DTS:refId="Package.ConnectionManagers[ReferenceData_Source]"
+      DTS:CreationName="OLEDB"
+      DTS:DTSID="{A1B2C3D4-E5F6-7890-ABCD-123456789030}"
+      DTS:ObjectName="ReferenceData_Source">
+      <DTS:ObjectData>
+        <DTS:ConnectionManager
+          DTS:ConnectionString="Data Source=REF-SERVER;Initial Catalog=ReferenceData;Provider=SQLNCLI11.1;Integrated Security=SSPI;Auto Translate=False;" />
+      </DTS:ObjectData>
+    </DTS:ConnectionManager>
+    <DTS:ConnectionManager
+      DTS:refId="Package.ConnectionManagers[RiskDW_Destination]"
+      DTS:CreationName="OLEDB"
+      DTS:DTSID="{A1B2C3D4-E5F6-7890-ABCD-123456789031}"
+      DTS:ObjectName="RiskDW_Destination">
+      <DTS:ObjectData>
+        <DTS:ConnectionManager
+          DTS:ConnectionString="Data Source=DW-SERVER;Initial Catalog=FinancialRiskDW;Provider=SQLNCLI11.1;Integrated Security=SSPI;Auto Translate=False;" />
+      </DTS:ObjectData>
+    </DTS:ConnectionManager>
+    <DTS:ConnectionManager
+      DTS:refId="Package.ConnectionManagers[RatingAgency_API]"
+      DTS:CreationName="HTTP"
+      DTS:DTSID="{A1B2C3D4-E5F6-7890-ABCD-123456789032}"
+      DTS:ObjectName="RatingAgency_API">
+      <DTS:ObjectData>
+        <DTS:ConnectionManager
+          DTS:ConnectionString="https://api.ratingagency.com/v1/ratings" />
+      </DTS:ObjectData>
+    </DTS:ConnectionManager>
+  </DTS:ConnectionManagers>
+  <DTS:Variables>
+    <DTS:Variable
+      DTS:CreationName=""
+      DTS:DTSID="{A1B2C3D4-E5F6-7890-ABCD-123456789033}"
+      DTS:IncludeInDebugDump="2345"
+      DTS:Namespace="User"
+      DTS:ObjectName="ProcessingDate">
+      <DTS:VariableValue
+        DTS:DataType="7">1/31/2026 12:00:00 AM</DTS:VariableValue>
+    </DTS:Variable>
+    <DTS:Variable
+      DTS:CreationName=""
+      DTS:DTSID="{A1B2C3D4-E5F6-7890-ABCD-123456789034}"
+      DTS:IncludeInDebugDump="6789"
+      DTS:Namespace="User"
+      DTS:ObjectName="InstrumentsProcessed">
+      <DTS:VariableValue
+        DTS:DataType="3">0</DTS:VariableValue>
+    </DTS:Variable>
+  </DTS:Variables>
+  <DTS:Executables>
+    <DTS:Executable
+      DTS:refId="Package\Extract Instrument Master Data"
+      DTS:CreationName="Microsoft.Pipeline"
+      DTS:Description="Extract instrument master data with risk attributes"
+      DTS:DTSID="{A1B2C3D4-E5F6-7890-ABCD-123456789035}"
+      DTS:ExecutableType="Microsoft.Pipeline"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Extract Instrument Master Data"
+      DTS:TaskContact="Performs high-performance data extraction, transformation, and loading">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <pipeline
+          version="1">
+          <components>
+            <component
+              refId="1"
+              componentClassID="Microsoft.OLEDBSource"
+              contactInfo="OLE DB Source;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;7"
+              description="OLE DB Source"
+              name="Instrument Master Source"
+              usesDispositions="true"
+              version="7">
+              <properties>
+                <property
+                  dataType="System.String"
+                  description="The SQL command to be executed."
+                  name="SqlCommand">SELECT 
+    i.InstrumentID,
+    i.InstrumentName,
+    i.ISIN,
+    i.CUSIP,
+    i.Ticker,
+    i.InstrumentType,
+    i.AssetClass,
+    i.Sector,
+    i.Industry,
+    i.Region,
+    i.Country,
+    i.Currency,
+    i.IssuerID,
+    i.IssuerName,
+    i.IssueDate,
+    i.MaturityDate,
+    i.CouponRate,
+    i.FaceValue,
+    i.IssuanceSize,
+    i.CreditRating,
+    i.RatingAgency,
+    i.RatingDate,
+    i.IsActive,
+    i.LastUpdated,
+    CASE 
+        WHEN i.InstrumentType IN ('EQUITY', 'ETF') THEN 'EQUITY'
+        WHEN i.InstrumentType IN ('BOND', 'NOTE', 'BILL') THEN 'FIXED_INCOME'
+        WHEN i.InstrumentType IN ('OPTION', 'FUTURE', 'SWAP') THEN 'DERIVATIVE'
+        WHEN i.InstrumentType IN ('FX_SPOT', 'FX_FORWARD') THEN 'FX'
+        ELSE 'OTHER'
+    END as AssetClassGroup,
+    CASE 
+        WHEN i.CreditRating IN ('AAA', 'AA+', 'AA', 'AA-') THEN 'HIGH_GRADE'
+        WHEN i.CreditRating IN ('A+', 'A', 'A-', 'BBB+', 'BBB', 'BBB-') THEN 'INVESTMENT_GRADE'
+        WHEN i.CreditRating IN ('BB+', 'BB', 'BB-', 'B+', 'B', 'B-') THEN 'HIGH_YIELD'
+        WHEN i.CreditRating IN ('CCC+', 'CCC', 'CCC-', 'CC', 'C', 'D') THEN 'DISTRESSED'
+        ELSE 'UNRATED'
+    END as RiskCategory,
+    CASE 
+        WHEN i.MaturityDate IS NULL THEN NULL
+        WHEN DATEDIFF(YEAR, GETDATE(), i.MaturityDate) <= 1 THEN 'SHORT_TERM'
+        WHEN DATEDIFF(YEAR, GETDATE(), i.MaturityDate) <= 5 THEN 'MEDIUM_TERM'
+        ELSE 'LONG_TERM'
+    END as MaturityBucket
+FROM Instruments i
+WHERE i.IsActive = 1
+    AND (i.LastUpdated >= DATEADD(DAY, -1, GETDATE()) OR ? IS NULL)
+ORDER BY i.InstrumentID</property>
+                <property
+                  dataType="System.String"
+                  description="The mappings between the parameters in the SQL command and variables."
+                  name="ParameterMapping">"Parameter0:Input",{A1B2C3D4-E5F6-7890-ABCD-123456789033},,135;</property>
+              </properties>
+              <connections>
+                <connection
+                  refId="1"
+                  connectionManagerID="Package.ConnectionManagers[ReferenceData_Source]"
+                  connectionManagerRefId="Package.ConnectionManagers[ReferenceData_Source]"
+                  description="The OLE DB runtime connection used to access the database."
+                  name="OleDbConnection" />
+              </connections>
+            </component>
+            <component
+              refId="2"
+              componentClassID="Microsoft.DerivedColumn"
+              contactInfo="Derived Column;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;0"
+              description="Calculate risk attributes and classifications"
+              name="Risk Attribute Calculation"
+              usesDispositions="true"
+              version="0">
+              <properties>
+                <property
+                  containsID="true"
+                  dataType="System.String"
+                  description="Liquidity score based on asset class and size"
+                  expressionType="Notify"
+                  name="LiquidityScore">AssetClassGroup == "EQUITY" ? (IssuanceSize > 1000000000 ? 5 : (IssuanceSize > 100000000 ? 4 : 3)) : (AssetClassGroup == "FIXED_INCOME" ? (IssuanceSize > 500000000 ? 4 : 3) : 2)</property>
+                <property
+                  containsID="true"
+                  dataType="System.String"
+                  description="Credit risk score based on rating"
+                  expressionType="Notify"
+                  name="CreditRiskScore">RiskCategory == "HIGH_GRADE" ? 1 : (RiskCategory == "INVESTMENT_GRADE" ? 2 : (RiskCategory == "HIGH_YIELD" ? 4 : (RiskCategory == "DISTRESSED" ? 5 : 3)))</property>
+                <property
+                  containsID="true"
+                  dataType="System.String"
+                  description="Market risk score based on asset class and maturity"
+                  expressionType="Notify"
+                  name="MarketRiskScore">AssetClassGroup == "DERIVATIVE" ? 5 : (AssetClassGroup == "EQUITY" ? 4 : (MaturityBucket == "LONG_TERM" ? 3 : 2))</property>
+                <property
+                  containsID="true"
+                  dataType="System.String"
+                  description="Overall risk rating"
+                  expressionType="Notify"
+                  name="OverallRiskRating">(CreditRiskScore + MarketRiskScore + (6 - LiquidityScore)) / 3.0</property>
+                <property
+                  containsID="true"
+                  dataType="System.String"
+                  description="Processing timestamp"
+                  expressionType="Notify"
+                  name="ProcessedDate">GETDATE()</property>
+              </properties>
+            </component>
+            <component
+              refId="3"
+              componentClassID="Microsoft.OLEDBDestination"
+              contactInfo="OLE DB Destination;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;4"
+              description="OLE DB Destination"
+              name="Instrument Dimension"
+              usesDispositions="true"
+              version="4">
+              <properties>
+                <property
+                  dataType="System.String"
+                  description="Specifies the name of the database object used to open a rowset."
+                  name="OpenRowset">[dim].[Instruments]</property>
+                <property
+                  dataType="System.String"
+                  description="Specifies options to be used with fast load.  Applies only if fast load is turned on."
+                  name="FastLoadOptions">TABLOCK,CHECK_CONSTRAINTS</property>
+              </properties>
+              <connections>
+                <connection
+                  refId="3"
+                  connectionManagerID="Package.ConnectionManagers[RiskDW_Destination]"
+                  connectionManagerRefId="Package.ConnectionManagers[RiskDW_Destination]"
+                  description="The OLE DB runtime connection used to access the database."
+                  name="OleDbConnection" />
+              </connections>
+            </component>
+          </components>
+          <paths>
+            <path
+              refId="1"
+              endId="2"
+              name="Instrument Master Output"
+              startId="1" />
+            <path
+              refId="2"
+              endId="3"
+              name="Risk Attributes Output"
+              startId="2" />
+          </paths>
+        </pipeline>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\Extract Counterparty Data"
+      DTS:CreationName="Microsoft.Pipeline"
+      DTS:Description="Extract counterparty and issuer reference data"
+      DTS:DTSID="{A1B2C3D4-E5F6-7890-ABCD-123456789036}"
+      DTS:ExecutableType="Microsoft.Pipeline"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Extract Counterparty Data"
+      DTS:TaskContact="Performs high-performance data extraction, transformation, and loading">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <pipeline
+          version="1">
+          <components>
+            <component
+              refId="1"
+              componentClassID="Microsoft.OLEDBSource"
+              contactInfo="OLE DB Source;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;7"
+              description="OLE DB Source"
+              name="Counterparty Source"
+              usesDispositions="true"
+              version="7">
+              <properties>
+                <property
+                  dataType="System.String"
+                  description="The SQL command to be executed."
+                  name="SqlCommand">SELECT 
+    c.CounterpartyID,
+    c.CounterpartyName,
+    c.CounterpartyType,
+    c.LegalEntityIdentifier,
+    c.Country,
+    c.Region,
+    c.Sector,
+    c.Industry,
+    c.CreditRating,
+    c.RatingAgency,
+    c.RatingDate,
+    c.ProbabilityOfDefault,
+    c.LossGivenDefault,
+    c.ExposureAtDefault,
+    c.IsActive,
+    c.LastUpdated,
+    CASE 
+        WHEN c.CounterpartyType = 'BANK' THEN 'FINANCIAL'
+        WHEN c.CounterpartyType IN ('INSURANCE', 'ASSET_MANAGER', 'HEDGE_FUND') THEN 'FINANCIAL'
+        WHEN c.CounterpartyType = 'SOVEREIGN' THEN 'SOVEREIGN'
+        WHEN c.CounterpartyType = 'CORPORATE' THEN 'CORPORATE'
+        ELSE 'OTHER'
+    END as CounterpartyCategory,
+    CASE 
+        WHEN c.CreditRating IN ('AAA', 'AA+', 'AA', 'AA-') THEN 'HIGH_GRADE'
+        WHEN c.CreditRating IN ('A+', 'A', 'A-', 'BBB+', 'BBB', 'BBB-') THEN 'INVESTMENT_GRADE'
+        WHEN c.CreditRating IN ('BB+', 'BB', 'BB-', 'B+', 'B', 'B-') THEN 'HIGH_YIELD'
+        WHEN c.CreditRating IN ('CCC+', 'CCC', 'CCC-', 'CC', 'C', 'D') THEN 'DISTRESSED'
+        ELSE 'UNRATED'
+    END as CreditRiskCategory
+FROM Counterparties c
+WHERE c.IsActive = 1
+    AND (c.LastUpdated >= DATEADD(DAY, -1, GETDATE()) OR ? IS NULL)
+ORDER BY c.CounterpartyID</property>
+                <property
+                  dataType="System.String"
+                  description="The mappings between the parameters in the SQL command and variables."
+                  name="ParameterMapping">"Parameter0:Input",{A1B2C3D4-E5F6-7890-ABCD-123456789033},,135;</property>
+              </properties>
+              <connections>
+                <connection
+                  refId="1"
+                  connectionManagerID="Package.ConnectionManagers[ReferenceData_Source]"
+                  connectionManagerRefId="Package.ConnectionManagers[ReferenceData_Source]"
+                  description="The OLE DB runtime connection used to access the database."
+                  name="OleDbConnection" />
+              </connections>
+            </component>
+            <component
+              refId="2"
+              componentClassID="Microsoft.DerivedColumn"
+              contactInfo="Derived Column;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;0"
+              description="Calculate counterparty risk metrics"
+              name="Counterparty Risk Calculation"
+              usesDispositions="true"
+              version="0">
+              <properties>
+                <property
+                  containsID="true"
+                  dataType="System.String"
+                  description="Expected loss calculation"
+                  expressionType="Notify"
+                  name="ExpectedLoss">ProbabilityOfDefault * LossGivenDefault * ExposureAtDefault</property>
+                <property
+                  containsID="true"
+                  dataType="System.String"
+                  description="Risk weight based on Basel III"
+                  expressionType="Notify"
+                  name="RiskWeight">CreditRiskCategory == "HIGH_GRADE" ? 0.2 : (CreditRiskCategory == "INVESTMENT_GRADE" ? 0.5 : (CreditRiskCategory == "HIGH_YIELD" ? 1.0 : 1.5))</property>
+                <property
+                  containsID="true"
+                  dataType="System.String"
+                  description="Concentration limit as percentage of capital"
+                  expressionType="Notify"
+                  name="ConcentrationLimit">CounterpartyCategory == "SOVEREIGN" ? 0.25 : (CounterpartyCategory == "FINANCIAL" ? 0.15 : 0.10)</property>
+              </properties>
+            </component>
+            <component
+              refId="3"
+              componentClassID="Microsoft.OLEDBDestination"
+              contactInfo="OLE DB Destination;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;4"
+              description="OLE DB Destination"
+              name="Counterparty Dimension"
+              usesDispositions="true"
+              version="4">
+              <properties>
+                <property
+                  dataType="System.String"
+                  description="Specifies the name of the database object used to open a rowset."
+                  name="OpenRowset">[dim].[Counterparties]</property>
+                <property
+                  dataType="System.String"
+                  description="Specifies options to be used with fast load.  Applies only if fast load is turned on."
+                  name="FastLoadOptions">TABLOCK,CHECK_CONSTRAINTS</property>
+              </properties>
+              <connections>
+                <connection
+                  refId="3"
+                  connectionManagerID="Package.ConnectionManagers[RiskDW_Destination]"
+                  connectionManagerRefId="Package.ConnectionManagers[RiskDW_Destination]"
+                  description="The OLE DB runtime connection used to access the database."
+                  name="OleDbConnection" />
+              </connections>
+            </component>
+          </components>
+          <paths>
+            <path
+              refId="1"
+              endId="2"
+              name="Counterparty Source Output"
+              startId="1" />
+            <path
+              refId="2"
+              endId="3"
+              name="Risk Metrics Output"
+              startId="2" />
+          </paths>
+        </pipeline>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\Extract Risk Parameters"
+      DTS:CreationName="Microsoft.Pipeline"
+      DTS:Description="Extract risk parameters and model calibration data"
+      DTS:DTSID="{A1B2C3D4-E5F6-7890-ABCD-123456789037}"
+      DTS:ExecutableType="Microsoft.Pipeline"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Extract Risk Parameters"
+      DTS:TaskContact="Performs high-performance data extraction, transformation, and loading">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <pipeline
+          version="1">
+          <components>
+            <component
+              refId="1"
+              componentClassID="Microsoft.OLEDBSource"
+              contactInfo="OLE DB Source;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;7"
+              description="OLE DB Source"
+              name="Risk Parameters Source"
+              usesDispositions="true"
+              version="7">
+              <properties>
+                <property
+                  dataType="System.String"
+                  description="The SQL command to be executed."
+                  name="SqlCommand">SELECT 
+    rp.ParameterID,
+    rp.ParameterName,
+    rp.ParameterType,
+    rp.AssetClass,
+    rp.Region,
+    rp.Currency,
+    rp.ParameterValue,
+    rp.ParameterUnit,
+    rp.EffectiveDate,
+    rp.ExpiryDate,
+    rp.ModelName,
+    rp.ModelVersion,
+    rp.CalibrationDate,
+    rp.DataSource,
+    rp.IsActive,
+    rp.LastUpdated,
+    CASE 
+        WHEN rp.ParameterType = 'VOLATILITY' THEN rp.ParameterValue * 100
+        WHEN rp.ParameterType = 'CORRELATION' THEN rp.ParameterValue
+        WHEN rp.ParameterType = 'INTEREST_RATE' THEN rp.ParameterValue * 100
+        ELSE rp.ParameterValue
+    END as DisplayValue,
+    DATEDIFF(DAY, rp.CalibrationDate, GETDATE()) as DaysSinceCalibration
+FROM RiskParameters rp
+WHERE rp.IsActive = 1
+    AND rp.EffectiveDate <= GETDATE()
+    AND (rp.ExpiryDate IS NULL OR rp.ExpiryDate > GETDATE())
+    AND (rp.LastUpdated >= DATEADD(DAY, -1, GETDATE()) OR ? IS NULL)
+ORDER BY rp.ParameterType, rp.AssetClass, rp.Region</property>
+                <property
+                  dataType="System.String"
+                  description="The mappings between the parameters in the SQL command and variables."
+                  name="ParameterMapping">"Parameter0:Input",{A1B2C3D4-E5F6-7890-ABCD-123456789033},,135;</property>
+              </properties>
+              <connections>
+                <connection
+                  refId="1"
+                  connectionManagerID="Package.ConnectionManagers[ReferenceData_Source]"
+                  connectionManagerRefId="Package.ConnectionManagers[ReferenceData_Source]"
+                  description="The OLE DB runtime connection used to access the database."
+                  name="OleDbConnection" />
+              </connections>
+            </component>
+            <component
+              refId="2"
+              componentClassID="Microsoft.ConditionalSplit"
+              contactInfo="Conditional Split;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;0"
+              description="Route parameters based on staleness"
+              name="Parameter Staleness Check"
+              usesDispositions="true"
+              version="0">
+              <properties>
+                <property
+                  dataType="System.String"
+                  description="Default output name"
+                  name="DefaultOutputName">Current Parameters</property>
+              </properties>
+              <outputs>
+                <output
+                  refId="2"
+                  name="Stale Parameters"
+                  exclusionGroup="1"
+                  synchronousInputId="2">
+                  <properties>
+                    <property
+                      dataType="System.String"
+                      description="Condition for stale parameters"
+                      name="Expression">DaysSinceCalibration > 30</property>
+                  </properties>
+                </output>
+              </outputs>
+            </component>
+            <component
+              refId="3"
+              componentClassID="Microsoft.OLEDBDestination"
+              contactInfo="OLE DB Destination;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;4"
+              description="OLE DB Destination"
+              name="Risk Parameters Destination"
+              usesDispositions="true"
+              version="4">
+              <properties>
+                <property
+                  dataType="System.String"
+                  description="Specifies the name of the database object used to open a rowset."
+                  name="OpenRowset">[dim].[RiskParameters]</property>
+                <property
+                  dataType="System.String"
+                  description="Specifies options to be used with fast load.  Applies only if fast load is turned on."
+                  name="FastLoadOptions">TABLOCK,CHECK_CONSTRAINTS</property>
+              </properties>
+              <connections>
+                <connection
+                  refId="3"
+                  connectionManagerID="Package.ConnectionManagers[RiskDW_Destination]"
+                  connectionManagerRefId="Package.ConnectionManagers[RiskDW_Destination]"
+                  description="The OLE DB runtime connection used to access the database."
+                  name="OleDbConnection" />
+              </connections>
+            </component>
+            <component
+              refId="4"
+              componentClassID="Microsoft.OLEDBDestination"
+              contactInfo="OLE DB Destination;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;4"
+              description="OLE DB Destination"
+              name="Stale Parameters Alert"
+              usesDispositions="true"
+              version="4">
+              <properties>
+                <property
+                  dataType="System.String"
+                  description="Specifies the name of the database object used to open a rowset."
+                  name="OpenRowset">[alerts].[StaleRiskParameters]</property>
+                <property
+                  dataType="System.String"
+                  description="Specifies options to be used with fast load.  Applies only if fast load is turned on."
+                  name="FastLoadOptions">TABLOCK,CHECK_CONSTRAINTS</property>
+              </properties>
+              <connections>
+                <connection
+                  refId="4"
+                  connectionManagerID="Package.ConnectionManagers[RiskDW_Destination]"
+                  connectionManagerRefId="Package.ConnectionManagers[RiskDW_Destination]"
+                  description="The OLE DB runtime connection used to access the database."
+                  name="OleDbConnection" />
+              </connections>
+            </component>
+          </components>
+          <paths>
+            <path
+              refId="1"
+              endId="2"
+              name="Risk Parameters Output"
+              startId="1" />
+            <path
+              refId="2"
+              endId="3"
+              name="Current Parameters"
+              startId="2" />
+            <path
+              refId="3"
+              endId="4"
+              name="Stale Parameters"
+              startId="2" />
+          </paths>
+        </pipeline>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\Update Reference Data Statistics"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:Description="Update reference data statistics and data quality metrics"
+      DTS:DTSID="{A1B2C3D4-E5F6-7890-ABCD-123456789038}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Update Reference Data Statistics"
+      DTS:TaskContact="Execute SQL Task; Microsoft Corporation; SQL Server 2019; © 2019 Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1"
+      DTS:ThreadHint="0">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{A1B2C3D4-E5F6-7890-ABCD-123456789031}"
+          SQLTask:SqlStatementSource="EXEC [dbo].[UpdateReferenceDataStatistics]"
+          SQLTask:ResultType="ResultSetType_SingleRow">
+          <SQLTask:ResultBinding
+            SQLTask:ResultName="InstrumentsProcessed"
+            SQLTask:DtsVariableName="User::InstrumentsProcessed" />
+        </SQLTask:SqlTaskData>
+      </DTS:ObjectData>
+    </DTS:Executable>
+  </DTS:Executables>
+  <DTS:PrecedenceConstraints>
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Constraint]"
+      DTS:CreationName=""
+      DTS:DTSID="{A1B2C3D4-E5F6-7890-ABCD-123456789039}"
+      DTS:From="Package\Extract Instrument Master Data"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Constraint"
+      DTS:To="Package\Update Reference Data Statistics" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Constraint 1]"
+      DTS:CreationName=""
+      DTS:DTSID="{A1B2C3D4-E5F6-7890-ABCD-123456789040}"
+      DTS:From="Package\Extract Counterparty Data"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Constraint 1"
+      DTS:To="Package\Update Reference Data Statistics" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Constraint 2]"
+      DTS:CreationName=""
+      DTS:DTSID="{A1B2C3D4-E5F6-7890-ABCD-123456789041}"
+      DTS:From="Package\Extract Risk Parameters"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Constraint 2"
+      DTS:To="Package\Update Reference Data Statistics" />
+  </DTS:PrecedenceConstraints>
+</DTS:Executable>

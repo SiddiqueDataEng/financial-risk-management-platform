@@ -1,0 +1,336 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FinancialRiskManagementConfiguration>
+  <RiskManagementRules>
+    <!-- Market Risk Rules -->
+    <MarketRiskRules>
+      <VaRCalculation>
+        <ConfidenceLevels>
+          <Level value="0.95" description="95% Confidence Level" />
+          <Level value="0.99" description="99% Confidence Level" />
+          <Level value="0.999" description="99.9% Confidence Level" />
+        </ConfidenceLevels>
+        
+        <HoldingPeriods>
+          <Period days="1" description="1-Day VaR" />
+          <Period days="10" description="10-Day VaR" />
+          <Period days="22" description="1-Month VaR" />
+        </HoldingPeriods>
+        
+        <MethodWeights>
+          <Method name="HistoricalSimulation" weight="0.3" />
+          <Method name="Parametric" weight="0.3" />
+          <Method name="MonteCarlo" weight="0.4" />
+        </MethodWeights>
+        
+        <RiskLimits>
+          <Limit portfolioType="Equity" maxVaRPercent="2.0" />
+          <Limit portfolioType="FixedIncome" maxVaRPercent="1.0" />
+          <Limit portfolioType="Derivatives" maxVaRPercent="3.0" />
+          <Limit portfolioType="Commodities" maxVaRPercent="2.5" />
+          <Limit portfolioType="FX" maxVaRPercent="1.5" />
+        </RiskLimits>
+      </VaRCalculation>
+      
+      <StressTesting>
+        <Scenarios>
+          <Scenario name="2008FinancialCrisis" equityShock="-40" bondShock="10" fxShock="15" />
+          <Scenario name="COVID19Pandemic" equityShock="-35" bondShock="-5" fxShock="20" />
+          <Scenario name="InterestRateShock" equityShock="-15" bondShock="-20" fxShock="5" />
+          <Scenario name="InflationSpike" equityShock="-20" bondShock="-25" fxShock="10" />
+        </Scenarios>
+        
+        <StressLimits>
+          <Limit scenario="2008FinancialCrisis" maxLossPercent="15" />
+          <Limit scenario="COVID19Pandemic" maxLossPercent="12" />
+          <Limit scenario="InterestRateShock" maxLossPercent="8" />
+          <Limit scenario="InflationSpike" maxLossPercent="10" />
+        </StressLimits>
+      </StressTesting>
+    </MarketRiskRules>
+    
+    <!-- Credit Risk Rules -->
+    <CreditRiskRules>
+      <RatingSystem>
+        <InternalRatings>
+          <Rating code="1" description="Excellent" pdRange="0.00-0.03" />
+          <Rating code="2" description="Very Good" pdRange="0.03-0.10" />
+          <Rating code="3" description="Good" pdRange="0.10-0.25" />
+          <Rating code="4" description="Satisfactory" pdRange="0.25-0.50" />
+          <Rating code="5" description="Fair" pdRange="0.50-1.00" />
+          <Rating code="6" description="Marginal" pdRange="1.00-2.50" />
+          <Rating code="7" description="Weak" pdRange="2.50-5.00" />
+          <Rating code="8" description="Poor" pdRange="5.00-10.00" />
+          <Rating code="9" description="Very Poor" pdRange="10.00-20.00" />
+          <Rating code="10" description="Default" pdRange="100.00" />
+        </InternalRatings>
+        
+        <ExternalRatingMapping>
+          <Mapping external="AAA" internal="1" />
+          <Mapping external="AA+" internal="1" />
+          <Mapping external="AA" internal="1" />
+          <Mapping external="AA-" internal="2" />
+          <Mapping external="A+" internal="2" />
+          <Mapping external="A" internal="3" />
+          <Mapping external="A-" internal="3" />
+          <Mapping external="BBB+" internal="4" />
+          <Mapping external="BBB" internal="4" />
+          <Mapping external="BBB-" internal="5" />
+          <Mapping external="BB+" internal="6" />
+          <Mapping external="BB" internal="6" />
+          <Mapping external="BB-" internal="7" />
+          <Mapping external="B+" internal="7" />
+          <Mapping external="B" internal="8" />
+          <Mapping external="B-" internal="8" />
+          <Mapping external="CCC" internal="9" />
+          <Mapping external="CC" internal="9" />
+          <Mapping external="C" internal="9" />
+          <Mapping external="D" internal="10" />
+        </ExternalRatingMapping>
+      </RatingSystem>
+      
+      <ExposureLimits>
+        <SingleCounterpartyLimits>
+          <Limit rating="1-3" maxExposurePercent="10" />
+          <Limit rating="4-5" maxExposurePercent="5" />
+          <Limit rating="6-7" maxExposurePercent="2" />
+          <Limit rating="8-9" maxExposurePercent="1" />
+          <Limit rating="10" maxExposurePercent="0" />
+        </SingleCounterpartyLimits>
+        
+        <IndustryLimits>
+          <Limit industry="Financial Services" maxExposurePercent="25" />
+          <Limit industry="Technology" maxExposurePercent="20" />
+          <Limit industry="Healthcare" maxExposurePercent="15" />
+          <Limit industry="Energy" maxExposurePercent="15" />
+          <Limit industry="Real Estate" maxExposurePercent="10" />
+          <Limit industry="Retail" maxExposurePercent="10" />
+          <Limit industry="Other" maxExposurePercent="5" />
+        </IndustryLimits>
+        
+        <CountryLimits>
+          <Limit country="USA" maxExposurePercent="40" />
+          <Limit country="Germany" maxExposurePercent="15" />
+          <Limit country="Japan" maxExposurePercent="15" />
+          <Limit country="UK" maxExposurePercent="10" />
+          <Limit country="Canada" maxExposurePercent="10" />
+          <Limit country="Other Developed" maxExposurePercent="5" />
+          <Limit country="Emerging Markets" maxExposurePercent="5" />
+        </CountryLimits>
+      </ExposureLimits>
+      
+      <ProvisioningRules>
+        <ProvisionRates>
+          <Rate rating="1-3" provisionPercent="0.1" />
+          <Rate rating="4" provisionPercent="0.5" />
+          <Rate rating="5" provisionPercent="1.0" />
+          <Rate rating="6" provisionPercent="2.5" />
+          <Rate rating="7" provisionPercent="5.0" />
+          <Rate rating="8" provisionPercent="15.0" />
+          <Rate rating="9" provisionPercent="50.0" />
+          <Rate rating="10" provisionPercent="100.0" />
+        </ProvisionRates>
+        
+        <CollateralHaircuts>
+          <Haircut collateralType="Government Bonds" haircutPercent="2" />
+          <Haircut collateralType="Corporate Bonds" haircutPercent="10" />
+          <Haircut collateralType="Equities" haircutPercent="25" />
+          <Haircut collateralType="Real Estate" haircutPercent="30" />
+          <Haircut collateralType="Commodities" haircutPercent="35" />
+          <Haircut collateralType="Other" haircutPercent="50" />
+        </CollateralHaircuts>
+      </ProvisioningRules>
+    </CreditRiskRules>
+    
+    <!-- Operational Risk Rules -->
+    <OperationalRiskRules>
+      <RiskCategories>
+        <Category name="Internal Fraud" baseLossAmount="100000" frequency="Low" />
+        <Category name="External Fraud" baseLossAmount="500000" frequency="Medium" />
+        <Category name="Employment Practices" baseLossAmount="250000" frequency="Low" />
+        <Category name="Clients Products" baseLossAmount="1000000" frequency="Medium" />
+        <Category name="Damage to Physical Assets" baseLossAmount="2000000" frequency="Low" />
+        <Category name="Business Disruption" baseLossAmount="5000000" frequency="Low" />
+        <Category name="Execution Delivery" baseLossAmount="750000" frequency="High" />
+      </RiskCategories>
+      
+      <KeyRiskIndicators>
+        <KRI name="Staff Turnover" threshold="15" unit="percent" frequency="Monthly" />
+        <KRI name="System Downtime" threshold="4" unit="hours" frequency="Monthly" />
+        <KRI name="Failed Transactions" threshold="0.1" unit="percent" frequency="Daily" />
+        <KRI name="Audit Findings" threshold="5" unit="count" frequency="Quarterly" />
+        <KRI name="Customer Complaints" threshold="100" unit="count" frequency="Monthly" />
+        <KRI name="Regulatory Breaches" threshold="0" unit="count" frequency="Monthly" />
+      </KeyRiskIndicators>
+      
+      <CapitalAllocation>
+        <BusinessLine name="Corporate Finance" allocationPercent="18" />
+        <BusinessLine name="Trading Sales" allocationPercent="18" />
+        <BusinessLine name="Retail Banking" allocationPercent="12" />
+        <BusinessLine name="Commercial Banking" allocationPercent="15" />
+        <BusinessLine name="Payment Settlement" allocationPercent="18" />
+        <BusinessLine name="Agency Services" allocationPercent="15" />
+        <BusinessLine name="Asset Management" allocationPercent="12" />
+        <BusinessLine name="Retail Brokerage" allocationPercent="12" />
+      </CapitalAllocation>
+    </OperationalRiskRules>
+    
+    <!-- Liquidity Risk Rules -->
+    <LiquidityRiskRules>
+      <LiquidityCoverageRatio>
+        <MinimumRatio value="100" description="Basel III LCR Minimum" />
+        <TargetRatio value="120" description="Internal Target" />
+        <HighQualityAssets>
+          <Asset type="Central Bank Reserves" haircutPercent="0" />
+          <Asset type="Government Securities" haircutPercent="0" />
+          <Asset type="Corporate Bonds AA+" haircutPercent="15" />
+          <Asset type="Covered Bonds" haircutPercent="15" />
+          <Asset type="Equities" haircutPercent="50" />
+        </HighQualityAssets>
+      </LiquidityCoverageRatio>
+      
+      <NetStableFundingRatio>
+        <MinimumRatio value="100" description="Basel III NSFR Minimum" />
+        <TargetRatio value="110" description="Internal Target" />
+        <FundingStability>
+          <Funding type="Retail Deposits Insured" stabilityFactor="95" />
+          <Funding type="Retail Deposits Uninsured" stabilityFactor="90" />
+          <Funding type="Corporate Deposits Operational" stabilityFactor="50" />
+          <Funding type="Corporate Deposits Other" stabilityFactor="0" />
+          <Funding type="Wholesale Funding" stabilityFactor="0" />
+        </FundingStability>
+      </NetStableFundingRatio>
+      
+      <StressTesting>
+        <Scenarios>
+          <Scenario name="Mild Stress" depositOutflowPercent="10" creditLineDrawdownPercent="20" />
+          <Scenario name="Moderate Stress" depositOutflowPercent="25" creditLineDrawdownPercent="50" />
+          <Scenario name="Severe Stress" depositOutflowPercent="40" creditLineDrawdownPercent="75" />
+        </Scenarios>
+        
+        <SurvivalPeriods>
+          <Period scenario="Mild Stress" minDays="30" />
+          <Period scenario="Moderate Stress" minDays="14" />
+          <Period scenario="Severe Stress" minDays="7" />
+        </SurvivalPeriods>
+      </StressTesting>
+    </LiquidityRiskRules>
+  </RiskManagementRules>
+  
+  <!-- Regulatory Compliance Rules -->
+  <RegulatoryComplianceRules>
+    <BaselIII>
+      <CapitalRequirements>
+        <Requirement name="Common Equity Tier 1" minRatio="4.5" bufferRatio="2.5" />
+        <Requirement name="Tier 1 Capital" minRatio="6.0" bufferRatio="1.0" />
+        <Requirement name="Total Capital" minRatio="8.0" bufferRatio="0.0" />
+      </CapitalRequirements>
+      
+      <LeverageRatio>
+        <MinimumRatio value="3.0" description="Basel III Leverage Ratio" />
+        <TargetRatio value="4.0" description="Internal Target" />
+      </LeverageRatio>
+    </BaselIII>
+    
+    <DoddFrank>
+      <VolckerRule>
+        <ProprietaryTradingLimit maxPercent="3" />
+        <HedgeFundInvestmentLimit maxPercent="3" />
+        <PrivateEquityInvestmentLimit maxPercent="3" />
+      </VolckerRule>
+      
+      <StressTestRequirements>
+        <Frequency value="Annual" />
+        <Scenarios count="3" />
+        <CapitalPlanningHorizon years="2" />
+      </StressTestRequirements>
+    </DoddFrank>
+    
+    <IFRS9>
+      <ExpectedCreditLoss>
+        <Stage1 description="12-month ECL" />
+        <Stage2 description="Lifetime ECL - not credit impaired" />
+        <Stage3 description="Lifetime ECL - credit impaired" />
+      </ExpectedCreditLoss>
+      
+      <SignificantIncreaseThresholds>
+        <Threshold metric="PD Increase" value="100" unit="percent" />
+        <Threshold metric="Days Past Due" value="30" unit="days" />
+        <Threshold metric="Rating Downgrade" value="3" unit="notches" />
+      </SignificantIncreaseThresholds>
+    </IFRS9>
+  </RegulatoryComplianceRules>
+  
+  <!-- Risk Monitoring and Alerting -->
+  <RiskMonitoringRules>
+    <AlertThresholds>
+      <Threshold metric="VaR Utilization" warningLevel="80" criticalLevel="95" />
+      <Threshold metric="Credit Concentration" warningLevel="75" criticalLevel="90" />
+      <Threshold metric="Liquidity Coverage Ratio" warningLevel="110" criticalLevel="105" />
+      <Threshold metric="Leverage Ratio" warningLevel="3.5" criticalLevel="3.2" />
+      <Threshold metric="Operational Loss" warningLevel="1000000" criticalLevel="5000000" />
+    </AlertThresholds>
+    
+    <ReportingFrequency>
+      <Report name="Daily Risk Dashboard" frequency="Daily" />
+      <Report name="Weekly Risk Summary" frequency="Weekly" />
+      <Report name="Monthly Risk Report" frequency="Monthly" />
+      <Report name="Quarterly Stress Test" frequency="Quarterly" />
+      <Report name="Annual Risk Assessment" frequency="Annual" />
+    </ReportingFrequency>
+    
+    <EscalationProcedures>
+      <Level name="Warning" action="Email Risk Manager" />
+      <Level name="Critical" action="Email Risk Committee + SMS" />
+      <Level name="Severe" action="Call Risk Committee + Board Notification" />
+    </EscalationProcedures>
+  </RiskMonitoringRules>
+  
+  <!-- Data Quality and Validation Rules -->
+  <DataQualityRules>
+    <ValidationRules>
+      <Rule field="MarketData" validation="PriceReasonableness" tolerance="10" />
+      <Rule field="CreditRating" validation="RatingConsistency" />
+      <Rule field="ExposureAmount" validation="PositiveValue" />
+      <Rule field="CollateralValue" validation="MarketValueCheck" />
+      <Rule field="TradeDate" validation="BusinessDay" />
+    </ValidationRules>
+    
+    <DataSources>
+      <Source name="Bloomberg" priority="1" />
+      <Source name="Reuters" priority="2" />
+      <Source name="Moody's" priority="1" />
+      <Source name="S&P" priority="1" />
+      <Source name="Internal Systems" priority="3" />
+    </DataSources>
+    
+    <ReconciliationRules>
+      <Rule source1="Trading System" source2="Risk System" tolerance="0.01" />
+      <Rule source1="Market Data" source2="Pricing System" tolerance="0.1" />
+      <Rule source1="Credit System" source2="Exposure System" tolerance="0" />
+    </ReconciliationRules>
+  </DataQualityRules>
+  
+  <!-- Processing Configuration -->
+  <ProcessingConfiguration>
+    <BatchProcessing>
+      <Schedule name="EOD Risk Calculation" time="18:00" />
+      <Schedule name="Intraday VaR Update" interval="4hours" />
+      <Schedule name="Credit Limit Check" interval="1hour" />
+      <Schedule name="Liquidity Monitoring" interval="30minutes" />
+    </BatchProcessing>
+    
+    <RealTimeProcessing>
+      <Enabled>true</Enabled>
+      <MaxLatency>5000</MaxLatency>
+      <QueueSize>10000</QueueSize>
+      <ProcessingThreads>16</ProcessingThreads>
+    </RealTimeProcessing>
+    
+    <DataRetention>
+      <MarketData years="7" />
+      <RiskMetrics years="10" />
+      <StressTestResults years="5" />
+      <AuditLogs years="7" />
+    </DataRetention>
+  </ProcessingConfiguration>
+</FinancialRiskManagementConfiguration>

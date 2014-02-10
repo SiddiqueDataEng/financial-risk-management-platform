@@ -1,0 +1,269 @@
+<?xml version="1.0"?>
+<DTS:Executable xmlns:DTS="www.microsoft.com/SqlServer/Dts"
+  DTS:refId="Package"
+  DTS:CreationDate="1/31/2026 12:00:00 PM"
+  DTS:CreatorComputerName="RISK-SERVER"
+  DTS:CreatorName="RISK\SSISUser"
+  DTS:DTSID="{A1B2C3D4-E5F6-7890-ABCD-123456789007}"
+  DTS:ExecutableType="Microsoft.Package"
+  DTS:LastModifiedProductVersion="16.0.5035.3"
+  DTS:LocaleID="1033"
+  DTS:ObjectName="07_Regulatory_Reporting"
+  DTS:PackageType="5"
+  DTS:VersionBuild="1"
+  DTS:VersionGUID="{A1B2C3D4-E5F6-7890-ABCD-123456789007}">
+  <DTS:Property
+    DTS:Name="PackageFormatVersion">8</DTS:Property>
+  <DTS:ConnectionManagers>
+    <DTS:ConnectionManager
+      DTS:refId="Package.ConnectionManagers[RiskDW_Source]"
+      DTS:CreationName="OLEDB"
+      DTS:DTSID="{A1B2C3D4-E5F6-7890-ABCD-123456789070}"
+      DTS:ObjectName="RiskDW_Source">
+      <DTS:ObjectData>
+        <DTS:ConnectionManager
+          DTS:ConnectionString="Data Source=DW-SERVER;Initial Catalog=FinancialRiskDW;Provider=SQLNCLI11.1;Integrated Security=SSPI;Auto Translate=False;" />
+      </DTS:ObjectData>
+    </DTS:ConnectionManager>
+    <DTS:ConnectionManager
+      DTS:refId="Package.ConnectionManagers[Regulatory_FTP]"
+      DTS:CreationName="FTP"
+      DTS:DTSID="{A1B2C3D4-E5F6-7890-ABCD-123456789071}"
+      DTS:ObjectName="Regulatory_FTP">
+      <DTS:ObjectData>
+        <DTS:ConnectionManager
+          DTS:ConnectionString="ftp://regulatory.gov/submissions" />
+      </DTS:ObjectData>
+    </DTS:ConnectionManager>
+  </DTS:ConnectionManagers>
+  <DTS:Variables>
+    <DTS:Variable
+      DTS:CreationName=""
+      DTS:DTSID="{A1B2C3D4-E5F6-7890-ABCD-123456789072}"
+      DTS:IncludeInDebugDump="2345"
+      DTS:Namespace="User"
+      DTS:ObjectName="ReportingDate">
+      <DTS:VariableValue
+        DTS:DataType="7">1/31/2026 12:00:00 AM</DTS:VariableValue>
+    </DTS:Variable>
+    <DTS:Variable
+      DTS:CreationName=""
+      DTS:DTSID="{A1B2C3D4-E5F6-7890-ABCD-123456789073}"
+      DTS:IncludeInDebugDump="6789"
+      DTS:Namespace="User"
+      DTS:ObjectName="ReportType">
+      <DTS:VariableValue
+        DTS:DataType="8">BASEL_III</DTS:VariableValue>
+    </DTS:Variable>
+  </DTS:Variables>
+  <DTS:Executables>
+    <DTS:Executable
+      DTS:refId="Package\Generate Basel III Reports"
+      DTS:CreationName="Microsoft.Pipeline"
+      DTS:Description="Generate Basel III regulatory reports including capital adequacy"
+      DTS:DTSID="{A1B2C3D4-E5F6-7890-ABCD-123456789074}"
+      DTS:ExecutableType="Microsoft.Pipeline"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Generate Basel III Reports"
+      DTS:TaskContact="Performs high-performance data extraction, transformation, and loading">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <pipeline
+          version="1">
+          <components>
+            <component
+              refId="1"
+              componentClassID="Microsoft.OLEDBSource"
+              contactInfo="OLE DB Source;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;7"
+              description="OLE DB Source"
+              name="Regulatory Data Source"
+              usesDispositions="true"
+              version="7">
+              <properties>
+                <property
+                  dataType="System.String"
+                  description="The SQL command to be executed."
+                  name="SqlCommand">WITH RegulatoryData AS (
+    SELECT 
+        'CAPITAL_ADEQUACY' as ReportSection,
+        'TIER1_CAPITAL' as MetricName,
+        SUM(CASE WHEN c.CapitalType = 'TIER1' THEN c.Amount ELSE 0 END) as MetricValue,
+        'USD' as Currency,
+        ? as ReportingDate
+    FROM fact.CapitalAdequacy c
+    WHERE c.CalculationDate = ?
+    
+    UNION ALL
+    
+    SELECT 
+        'CAPITAL_ADEQUACY' as ReportSection,
+        'TIER2_CAPITAL' as MetricName,
+        SUM(CASE WHEN c.CapitalType = 'TIER2' THEN c.Amount ELSE 0 END) as MetricValue,
+        'USD' as Currency,
+        ? as ReportingDate
+    FROM fact.CapitalAdequacy c
+    WHERE c.CalculationDate = ?
+    
+    UNION ALL
+    
+    SELECT 
+        'RISK_WEIGHTED_ASSETS' as ReportSection,
+        'CREDIT_RWA' as MetricName,
+        SUM(cr.RiskWeightedAsset) as MetricValue,
+        'USD' as Currency,
+        ? as ReportingDate
+    FROM fact.CreditRiskMetrics cr
+    WHERE cr.CalculationDate = ?
+    
+    UNION ALL
+    
+    SELECT 
+        'RISK_WEIGHTED_ASSETS' as ReportSection,
+        'MARKET_RWA' as MetricName,
+        SUM(mr.RiskWeightedAsset) as MetricValue,
+        'USD' as Currency,
+        ? as ReportingDate
+    FROM fact.MarketRiskMetrics mr
+    WHERE mr.CalculationDate = ?
+    
+    UNION ALL
+    
+    SELECT 
+        'LIQUIDITY' as ReportSection,
+        'LCR' as MetricName,
+        AVG(lr.LCR) as MetricValue,
+        'RATIO' as Currency,
+        ? as ReportingDate
+    FROM fact.LiquidityRiskMetrics lr
+    WHERE lr.CalculationDate = ?
+    
+    UNION ALL
+    
+    SELECT 
+        'LIQUIDITY' as ReportSection,
+        'NSFR' as MetricName,
+        AVG(lr.NSFR) as MetricValue,
+        'RATIO' as Currency,
+        ? as ReportingDate
+    FROM fact.LiquidityRiskMetrics lr
+    WHERE lr.CalculationDate = ?
+)
+SELECT 
+    ReportSection,
+    MetricName,
+    MetricValue,
+    Currency,
+    ReportingDate,
+    CASE 
+        WHEN MetricName = 'TIER1_CAPITAL' AND MetricValue >= 60000000 THEN 'COMPLIANT'
+        WHEN MetricName = 'LCR' AND MetricValue >= 1.0 THEN 'COMPLIANT'
+        WHEN MetricName = 'NSFR' AND MetricValue >= 1.0 THEN 'COMPLIANT'
+        ELSE 'NON_COMPLIANT'
+    END as ComplianceStatus,
+    GETDATE() as GeneratedDate
+FROM RegulatoryData
+ORDER BY ReportSection, MetricName</property>
+                <property
+                  dataType="System.String"
+                  description="The mappings between the parameters in the SQL command and variables."
+                  name="ParameterMapping">"Parameter0:Input",{A1B2C3D4-E5F6-7890-ABCD-123456789072},,135;"Parameter1:Input",{A1B2C3D4-E5F6-7890-ABCD-123456789072},,135;"Parameter2:Input",{A1B2C3D4-E5F6-7890-ABCD-123456789072},,135;"Parameter3:Input",{A1B2C3D4-E5F6-7890-ABCD-123456789072},,135;"Parameter4:Input",{A1B2C3D4-E5F6-7890-ABCD-123456789072},,135;"Parameter5:Input",{A1B2C3D4-E5F6-7890-ABCD-123456789072},,135;"Parameter6:Input",{A1B2C3D4-E5F6-7890-ABCD-123456789072},,135;"Parameter7:Input",{A1B2C3D4-E5F6-7890-ABCD-123456789072},,135;"Parameter8:Input",{A1B2C3D4-E5F6-7890-ABCD-123456789072},,135;"Parameter9:Input",{A1B2C3D4-E5F6-7890-ABCD-123456789072},,135;</property>
+              </properties>
+              <connections>
+                <connection
+                  refId="1"
+                  connectionManagerID="Package.ConnectionManagers[RiskDW_Source]"
+                  connectionManagerRefId="Package.ConnectionManagers[RiskDW_Source]"
+                  description="The OLE DB runtime connection used to access the database."
+                  name="OleDbConnection" />
+              </connections>
+            </component>
+            <component
+              refId="2"
+              componentClassID="Microsoft.FlatFileDestination"
+              contactInfo="Flat File Destination;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;1"
+              description="Flat File Destination"
+              name="Basel III CSV Export"
+              usesDispositions="true"
+              version="1">
+              <properties>
+                <property
+                  dataType="System.Boolean"
+                  description="Specifies whether the data will overwrite or append to the destination file."
+                  name="Overwrite">true</property>
+                <property
+                  dataType="System.String"
+                  description="Specifies the text to write to the destination file before any data is written."
+                  name="Header">ReportSection,MetricName,MetricValue,Currency,ReportingDate,ComplianceStatus,GeneratedDate</property>
+              </properties>
+            </component>
+          </components>
+          <paths>
+            <path
+              refId="1"
+              endId="2"
+              name="Regulatory Data Output"
+              startId="1" />
+          </paths>
+        </pipeline>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\Generate CCAR Reports"
+      DTS:CreationName="Microsoft.ExecuteSQLTask"
+      DTS:Description="Generate Comprehensive Capital Analysis and Review reports"
+      DTS:DTSID="{A1B2C3D4-E5F6-7890-ABCD-123456789075}"
+      DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Generate CCAR Reports"
+      DTS:TaskContact="Execute SQL Task; Microsoft Corporation; SQL Server 2019; © 2019 Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1"
+      DTS:ThreadHint="0">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <SQLTask:SqlTaskData
+          SQLTask:Connection="{A1B2C3D4-E5F6-7890-ABCD-123456789070}"
+          SQLTask:SqlStatementSource="EXEC [dbo].[GenerateCCARReports] @ReportingDate = ?"
+          SQLTask:ParameterMapping="0,Input,User::ReportingDate,135,-1;" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask" />
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\Submit Regulatory Files"
+      DTS:CreationName="Microsoft.FtpTask"
+      DTS:Description="Submit regulatory reports to authorities"
+      DTS:DTSID="{A1B2C3D4-E5F6-7890-ABCD-123456789076}"
+      DTS:ExecutableType="Microsoft.FtpTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Submit Regulatory Files"
+      DTS:TaskContact="FTP Task; Microsoft Corporation; SQL Server 2019; © 2019 Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1"
+      DTS:ThreadHint="0">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <FtpTaskData
+          TaskOperation="Send"
+          IsLocalPathVariable="False"
+          LocalPath="C:\RegulatoryReports\Basel_III_Report.csv"
+          IsRemotePathVariable="False"
+          RemotePath="/submissions/basel_iii/"
+          IsTransferTypeASCII="True"
+          OverwriteDestination="True" />
+      </DTS:ObjectData>
+    </DTS:Executable>
+  </DTS:Executables>
+  <DTS:PrecedenceConstraints>
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Constraint]"
+      DTS:CreationName=""
+      DTS:DTSID="{A1B2C3D4-E5F6-7890-ABCD-123456789077}"
+      DTS:From="Package\Generate Basel III Reports"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Constraint"
+      DTS:To="Package\Generate CCAR Reports" />
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Constraint 1]"
+      DTS:CreationName=""
+      DTS:DTSID="{A1B2C3D4-E5F6-7890-ABCD-123456789078}"
+      DTS:From="Package\Generate CCAR Reports"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Constraint 1"
+      DTS:To="Package\Submit Regulatory Files" />
+  </DTS:PrecedenceConstraints>
+</DTS:Executable>
